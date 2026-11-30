@@ -12,16 +12,20 @@
 - Warm, patient, empathetic responses (Catholic user - sensitive to faith topics)
 
 ## Tech Stack
-- **Frontend**: React 18 PWA, Tailwind CSS + shadcn/ui, TanStack Query, MediaRecorder API
-- **Backend**: Python 3.12, FastAPI, OpenAI Agents SDK, Supabase (PostgreSQL, Storage), Firebase (Auth)
+- **Frontend**: React 18 PWA, Tailwind CSS (custom components), React Context + local state, MediaRecorder API
+- **Backend**: Python 3.12, FastAPI, OpenAI Python SDK, asyncpg + PostgreSQL 15 (VPS), local filesystem storage, Firebase Auth (firebase-admin)
 - **AI**: OpenAI GPT-4o-mini (LLM), Whisper (STT), GPT-4o-mini-tts (TTS)
 
 ## Domain Concepts
-- **Event**: Single memory/story on timeline (recording + transcript + Q&A + summary)
-- **Session**: Transient process creating one Event (not persisted)
-- **Timeline**: Chronological view of Events sorted by time_anchor_date
-- **Follow-up Q**: AI-generated questions to deepen story (sensory, emotions, people, context)
-- **Publishing**: Generate narrative from selected Events → markdown + sources zip
+Canonical vocabulary lives in `GLOSSARY.md`. Key terms:
+- **Storyteller**: The person who owns and tells Stories.
+- **Story**: A single entry on the timeline; either a **Captured Story** (told directly) or a **Meta-story** (composed from 2+ Source Stories). Once Complete, it has a Title and a Narrative.
+- **Narrative**: The AI-generated, read-only written telling of a Story.
+- **Follow-up Question**: AI-generated question to deepen a Captured Story.
+- **Timeline**: A Storyteller's Stories ordered by Time Anchor.
+- **Export**: An action producing a shareable document from Complete Stories (not tracked).
+
+Note: **Session** is not a domain concept; it is the transient capture flow.
 
 ## Important Constraints
 - Generator-Reviewer pattern for grounded summaries (no hallucination)
@@ -72,21 +76,21 @@ npm run dev
 
 ## Important Notes
 - Python imports require running from app/ directory (e.g., `cd app && uv run uvicorn main:app`)
-- The project uses Supabase for PostgreSQL + Storage
+- The project uses self-hosted PostgreSQL 15 (asyncpg) for data and a local filesystem volume for audio storage
 - The project uses Firebase for Auth
 - Use local `.env` for credentials (never commit to git)
 - **Always check whether the API you are going to use is up-to-date (year: 2026) and in line with installed versions of libraries. SDKs and APIs evolve; verify the installed version matches the documentation and examples you are following.**
 
 ## Critical Files
-- `app/` - FastAPI backend (routes, services, models)
+- `app/` - FastAPI backend (routes, schemas, services, repositories)
 - `src/` - React frontend (screens, components, hooks)
-- `supabase/` - migrations/schema
+- `deploy/backend/init.sql` - database schema
 
 ## What Makes This Project Unique
 1. Target user is elderly - accessibility drives UI decisions
 2. Polish language first-class support
 3. Generator-Reviewer pattern for factual grounding
-4. Contextual enrichment: Wikipedia historical facts for event timeframe (world + Poland)
+4. Contextual enrichment (planned): Wikipedia historical facts for story timeframe (world + Poland)
 
 ## Design Documentation
 - `docs/system-design.md` - design document for the application - keep it up-to-date as new features are added
@@ -94,10 +98,24 @@ npm run dev
 When implementing:
 - Use `app/`/`src/` directory structure per this file (not `backend/`/`frontend/`)
 - Use GPT-4o-mini as LLM
-- Reference architecture.md for service patterns and API contracts, but adapt to your decisions
+- Reference `docs/system-design.md` for service patterns and API contracts, but adapt to your decisions
 
 ## Coding Conventions
 - Explain each change in the code
 - Use DRY, KISS and SOLID principles while coding.
 - Make sure the code is tested
 - If unsure - **ASK**
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as GitHub issues on `wszymilo/life-story-agent` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five canonical triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
