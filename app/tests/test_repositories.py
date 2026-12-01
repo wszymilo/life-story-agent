@@ -149,6 +149,38 @@ class TestEventRepository:
         assert result is None
 
 
+class TestFetchByIds:
+    @pytest.mark.asyncio
+    async def test_fetch_by_ids_is_owner_scoped_and_parameterized(self, mock_pool):
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        rows = [
+            {"id": "evt-a", "user_id": "usr-1", "status": "complete"},
+            {"id": "evt-b", "user_id": "usr-1", "status": "complete"},
+        ]
+        conn.fetch = AsyncMock(return_value=rows)
+
+        repo = EventRepository(mock_pool)
+        result = await repo.fetch_by_ids(["evt-a", "evt-b"], "usr-1")
+
+        assert result == rows
+        sql, ids, user_id = conn.fetch.call_args[0]
+        assert "ANY($1" in sql
+        assert "user_id = $2" in sql
+        assert ids == ["evt-a", "evt-b"]
+        assert user_id == "usr-1"
+
+    @pytest.mark.asyncio
+    async def test_fetch_by_ids_empty_does_not_query(self, mock_pool):
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        conn.fetch = AsyncMock()
+
+        repo = EventRepository(mock_pool)
+        result = await repo.fetch_by_ids([], "usr-1")
+
+        assert result == []
+        conn.fetch.assert_not_called()
+
+
 class TestUserRepository:
     @pytest.mark.asyncio
     async def test_fetch_by_email(self, mock_pool):
