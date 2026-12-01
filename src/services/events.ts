@@ -4,7 +4,9 @@ export interface NarrativeUngroundedDetail {
   code: 'narrative_ungrounded'
   attempts: number
   retries: number
-  material: { transcripts: number; answers: number }
+  material:
+    | { transcripts: number; answers: number }
+    | { sources: number }
   reason: string
   suggested_title: string
   suggested_time_anchor: string | null
@@ -34,6 +36,11 @@ function isNarrativeUngroundedDetail(
   if (typeof value !== 'object' || value === null) return false
   const detail = value as Record<string, unknown>
   const material = detail.material
+  if (typeof material !== 'object' || material === null) return false
+  const counts = material as Record<string, unknown>
+  const hasCapturedMaterial =
+    typeof counts.transcripts === 'number' && typeof counts.answers === 'number'
+  const hasSourceMaterial = typeof counts.sources === 'number'
   return (
     detail.code === 'narrative_ungrounded' &&
     typeof detail.attempts === 'number' &&
@@ -42,11 +49,18 @@ function isNarrativeUngroundedDetail(
     typeof detail.suggested_title === 'string' &&
     (detail.suggested_time_anchor === null ||
       typeof detail.suggested_time_anchor === 'string') &&
-    typeof material === 'object' &&
-    material !== null &&
-    typeof (material as Record<string, unknown>).transcripts === 'number' &&
-    typeof (material as Record<string, unknown>).answers === 'number'
+    (hasCapturedMaterial || hasSourceMaterial)
   )
+}
+
+async function throwIfNarrativeUngrounded(response: Response): Promise<void> {
+  if (response.ok) return
+  const body: unknown = await response.json().catch(() => ({}))
+  const detail = getDetail(body)
+  if (isNarrativeUngroundedDetail(detail)) {
+    throw new NarrativeUngroundedError(detail)
+  }
+  throw new Error(getDetailMessage(detail, response.status))
 }
 
 function getDetailMessage(detail: unknown, status: number): string {
@@ -245,14 +259,7 @@ export async function completeEvent(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ transcripts, questions_and_answers: questionsAndAnswers }),
   })
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => ({}))
-    const detail = getDetail(body)
-    if (isNarrativeUngroundedDetail(detail)) {
-      throw new NarrativeUngroundedError(detail)
-    }
-    throw new Error(getDetailMessage(detail, response.status))
-  }
+  await throwIfNarrativeUngrounded(response)
   return response.json()
 }
 
@@ -275,9 +282,11 @@ export interface MetaStoryResult {
 }
 
 export async function generateMetaStory(sources: MetaStorySource[]): Promise<MetaStoryResult> {
-  return fetchJson<MetaStoryResult>('/api/events/meta-generate', {
+  const response = await fetchApi('/api/events/meta-generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sources }),
   })
+  await throwIfNarrativeUngrounded(response)
+  return response.json()
 }

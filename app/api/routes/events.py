@@ -39,6 +39,7 @@ from services.meta_story_provenance import (
     SourceStoryNotOlderError,
     validate_source_stories,
 )
+from services.narrative_errors import NarrativeUngroundedError
 from services.recording_orchestrator import add_recording_to_event
 from services.transcription import transcribe_audio_url
 
@@ -455,6 +456,11 @@ async def generate_meta_story_endpoint(
                         sources=req.sources,
                         language=user_language,
                     )
+                except NarrativeUngroundedError as e:
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        detail=e.to_detail(),
+                    )
                 except ValueError as e:
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
@@ -472,6 +478,11 @@ async def generate_meta_story_endpoint(
             result = await generate_meta_story(
                 sources=req.sources,
                 language=user_language,
+            )
+        except NarrativeUngroundedError as e:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=e.to_detail(),
             )
         except ValueError as e:
             raise HTTPException(

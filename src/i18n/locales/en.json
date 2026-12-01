@@ -84,7 +84,15 @@
     "logoutConfirmTitle": "Sign Out",
     "logoutConfirmMessage": "Are you sure you want to sign out?",
     "loadingMemories": "Loading memories...",
-    "loadError": "Failed to load events"
+    "loadError": "Failed to load events",
+    "refused": {
+      "heading": "We couldn't safely combine these Stories",
+      "message": "We tried a few times, but the combined Story couldn't stay true to your own words. Your source Stories are safe. You can cancel, or finish the new Story with your own words, exactly as you told them.",
+      "endWithOwnWords": "End with my own words",
+      "assembling": "Preparing your own words...",
+      "assemblyError": "We couldn't finish your Story. Please try again.",
+      "fallbackTitle": "My Story"
+    }
   },
   "recording": {
     "title": "Tell Your Story",

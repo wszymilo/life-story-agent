@@ -1,22 +1,36 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { TimelineScreen } from './TimelineScreen'
-import { EventData } from '../services/events'
+import {
+  EventData,
+  NarrativeUngroundedDetail,
+  NarrativeUngroundedError,
+} from '../services/events'
 
 const mockListEvents = vi.fn()
+const mockGetEvent = vi.fn()
+const mockCreateEvent = vi.fn()
+const mockAttachNarrative = vi.fn()
+const mockGenerateMetaStory = vi.fn()
+const mockDeleteEvent = vi.fn()
 const mockNavigate = vi.fn()
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }))
 
-vi.mock('../services/events', () => ({
-  listEvents: (...args: unknown[]) => mockListEvents(...args),
-  getEvent: vi.fn(),
-  createEvent: vi.fn(),
-  attachNarrative: vi.fn(),
-  generateMetaStory: vi.fn(),
-}))
+vi.mock('../services/events', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/events')>()
+  return {
+    ...actual,
+    listEvents: (...args: unknown[]) => mockListEvents(...args),
+    getEvent: (...args: unknown[]) => mockGetEvent(...args),
+    createEvent: (...args: unknown[]) => mockCreateEvent(...args),
+    attachNarrative: (...args: unknown[]) => mockAttachNarrative(...args),
+    generateMetaStory: (...args: unknown[]) => mockGenerateMetaStory(...args),
+    deleteEvent: (...args: unknown[]) => mockDeleteEvent(...args),
+  }
+})
 
 vi.mock('../services/evaluation', () => ({
   storeEvaluationScores: vi.fn(),
@@ -63,6 +77,42 @@ function makeEvent(overrides: Partial<EventData> = {}): EventData {
   }
 }
 
+function refusal(): NarrativeUngroundedError {
+  const detail: NarrativeUngroundedDetail = {
+    code: 'narrative_ungrounded',
+    attempts: 3,
+    retries: 2,
+    material: { sources: 2 },
+    reason: 'grounding_failed',
+    suggested_title: 'Alpha and Beta',
+    suggested_time_anchor: '1948-01-01',
+  }
+  return new NarrativeUngroundedError(detail)
+}
+
+async function selectAndCombine(): Promise<void> {
+  await screen.findByText('Beta')
+  fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+  fireEvent.click(screen.getByLabelText('Select: Beta'))
+  fireEvent.click(screen.getByLabelText('Select: Alpha'))
+  fireEvent.click(screen.getByRole('button', { name: 'Combine 2 Stories' }))
+}
+
+const alpha = makeEvent({
+  id: 'evt-alpha',
+  title: 'enc:Alpha',
+  time_anchor: '1948',
+  time_anchor_date: '1948-01-01',
+  summary: 'enc:Alpha narrative.',
+})
+const beta = makeEvent({
+  id: 'evt-beta',
+  title: 'enc:Beta',
+  time_anchor: '1965',
+  time_anchor_date: '1965-01-01',
+  summary: 'enc:Beta narrative.',
+})
+
 describe('TimelineScreen multi-select', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -88,5 +138,86 @@ describe('TimelineScreen multi-select', () => {
 
     expect(screen.getByText('Combine 2 Stories')).toBeInTheDocument()
     expect(screen.queryByLabelText('Select: Draft')).not.toBeInTheDocument()
+  })
+})
+
+describe('TimelineScreen refused Meta-story', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockListEvents.mockResolvedValue([beta, alpha])
+    mockGetEvent.mockImplementation((id: string) =>
+      Promise.resolve(id === 'evt-alpha' ? alpha : beta)
+    )
+  })
+
+  it('offers Cancel and End with own words without creating a Story', async () => {
+    mockGenerateMetaStory.mockRejectedValueOnce(refusal())
+
+    render(<TimelineScreen />)
+    await selectAndCombine()
+
+    const cancel = await screen.findByRole('button', { name: 'Cancel' })
+    const ownWords = screen.getByRole('button', {
+      name: /end with my own words/i,
+    })
+
+    expect(cancel).toBeInTheDocument()
+    expect(ownWords).toBeInTheDocument()
+    expect(mockCreateEvent).not.toHaveBeenCalled()
+    expect(mockAttachNarrative).not.toHaveBeenCalled()
+
+    fireEvent.click(cancel)
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
+    })
+    expect(mockCreateEvent).not.toHaveBeenCalled()
+    expect(mockAttachNarrative).not.toHaveBeenCalled()
+  })
+
+  it('composes ordered sources and attaches provenance', async () => {
+    mockGenerateMetaStory.mockRejectedValueOnce(refusal())
+    mockCreateEvent.mockResolvedValueOnce(makeEvent({ id: 'new-story' }))
+    mockAttachNarrative.mockResolvedValueOnce(makeEvent({ id: 'new-story' }))
+
+    render(<TimelineScreen />)
+    await selectAndCombine()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /end with my own words/i })
+    )
+
+    const expectedNarrative =
+      '## Alpha\n1948\n\nAlpha narrative.\n\n' +
+      '## Beta\n1965\n\nBeta narrative.'
+
+    await waitFor(() => {
+      expect(mockAttachNarrative).toHaveBeenCalledWith('new-story', {
+        title: 'enc:Alpha and Beta',
+        summary: `enc:${expectedNarrative}`,
+        time_anchor_date: '1948-01-01',
+        source_event_ids: ['evt-alpha', 'evt-beta'],
+      })
+    })
+    expect(mockCreateEvent).toHaveBeenCalledTimes(1)
+  })
+
+  it('deletes the transient Draft when the attach fails', async () => {
+    mockGenerateMetaStory.mockRejectedValueOnce(refusal())
+    mockCreateEvent.mockResolvedValueOnce(makeEvent({ id: 'new-story' }))
+    mockAttachNarrative.mockRejectedValueOnce(new Error('attach failed'))
+    mockDeleteEvent.mockResolvedValue(undefined)
+
+    render(<TimelineScreen />)
+    await selectAndCombine()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /end with my own words/i })
+    )
+
+    await waitFor(() => {
+      expect(mockDeleteEvent).toHaveBeenCalledWith('new-story')
+    })
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 })
