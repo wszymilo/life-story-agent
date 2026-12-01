@@ -355,7 +355,7 @@ flowchart LR
 - **Algorithm**: AES-256-GCM via Web Crypto API
 - **Key Management**: One key per Storyteller, generated on first login, stored in IndexedDB (never leaves browser)
 - **Ciphertext Format**: `base64(iv || ciphertext || authTag)` where IV = 12 bytes
-- **Narrative Persistence**: a Narrative (generated or own-words) is attached exactly once via `POST /api/events/{id}/narrative`; the generic event update does not accept `summary` or `status` (ADR-0007)
+- **Narrative Persistence**: a Narrative (generated or own-words) is attached exactly once via `POST /api/events/{id}/narrative`; the generic event update does not accept `summary`, `status`, or provenance (`source_event_ids`) (ADR-0007)
 - **Graceful Degradation**: If decryption fails (e.g., missing key), the raw ciphertext is displayed rather than crashing
 
 ### The Dance Flow Pattern (Meta-story Generation)
@@ -513,19 +513,21 @@ erDiagram
 - **Storyteller ID Type**: `users.id` stores Firebase UIDs (alphanumeric strings like `Qbx31ENEd5OyeFjscO7uNwkFm4U2`). All `user_id` foreign keys are TEXT to match.
 - **Ciphertext Storage**: `events.title`, `events.summary`, and `audio_recordings.transcript` contain AES-256-GCM ciphertext in production
 - **Story Status**: `draft` (Captured Story still being told) or `complete` (Narrative produced, generated or own-words)
-- **Meta-story Linking**: `events.source_event_ids` is a JSON array referencing Source Stories for composed Narratives; each source must be owned, **Complete**, and older by `created_at` than the Meta-story (ADR-0009)
-- **Trace Linking**: `events.trace_id` stores the LangFuse trace ID for end-to-end Story observability
+- **Meta-story Linking**: `events.source_event_ids` is a JSON array referencing Source Stories for composed Narratives. It is persisted on attach and exposed on read. Every source must be owned, **Complete**, and have `created_at` strictly earlier than the Meta-story's `created_at` (ADR-0009). Equal timestamps are rejected. There is no runtime cycle guard; acyclicity follows from the creation-time rule.
+- **Trace Linking**: `events.trace_id` stores the LangFuse trace ID for Story-wide observability
 - **Client-Side Export**: ZIP export is generated entirely in the browser via JSZip. The frontend fetches audio blobs via `GET /api/events/{id}/recordings/{rid}/audio`, builds markdown from decrypted data, and assembles the ZIP client-side. No backend export endpoint exists.
 - **Relatives**: the `relatives` table exists but is not used by any Story flow (deferred).
 
 ### Domain Model Alignment
 
-The vocabulary in `GLOSSARY.md` supersedes older terms. The code still uses `events` for Stories and `summary` for Narratives. Several model decisions are not yet implemented:
+The vocabulary in `GLOSSARY.md` supersedes older terms. The code still uses `events`
+for Stories and `summary` for Narratives; UI files keep legacy names such as
+`EventDetailScreen` and `SummaryScreen`. The model decisions below are implemented:
 
-- **Narrative is read-only** (ADR-0001): the stored field is currently writable by the client.
-- **Fail-closed and Own-Words** (ADR-0005, D5): `summary_generator.py` still returns the last attempt after retries; the `422 narrative_ungrounded` response and the Own-Words Narrative path are not implemented.
-- **Meta-story Reviewer** (ADR-0005, D6): `meta_story_generator.py` is single-pass; it does not yet run the Generator-Reviewer loop.
-- **Meta-story provenance is structured and sources are immutable** (ADR-0002, ADR-0009): `source_event_ids` exists in the schema but is not persisted or read through the API; source eligibility (owned, Complete, older by `created_at`) must be enforced server-side at attach time.
+- **Narrative is read-only** (ADR-0001, ADR-0007): a Narrative is attached exactly once via `POST /api/events/{id}/narrative` while the Story is a Draft with no Narrative. The generic `PUT /api/events/{id}` rejects `summary`, `status`, and provenance (`source_event_ids`).
+- **Fail-closed and Own-Words** (ADR-0005, D5): after two retries an ungrounded generated Narrative is refused with `422 narrative_ungrounded` and metadata only, never returned or persisted. A Captured Story stays a Draft, and the Storyteller may **Leave as Draft** or **End with own words**, which attaches an **Own-Words Narrative** through the same write-once path. A failed Meta-story is not persisted and offers **Cancel** or **End with own words**.
+- **Meta-story Reviewer** (ADR-0005, D6): `meta_story_generator.py` runs the same Generator-Reviewer loop as Captured Stories. A refused Meta-story Narrative is not persisted; its Source Stories remain intact.
+- **Meta-story provenance is structured and sources are immutable** (ADR-0002, ADR-0009): `source_event_ids` is persisted on attach and exposed on read; each source must be owned, Complete, and created strictly earlier than the Meta-story. Provenance is write-once, and there is no runtime cycle guard because the creation-time rule makes composition acyclic by construction.
 - **Per-Story language**: Stories do not yet record the language they were told in; generation uses the Storyteller's current preference.
 - **Explicit Answer link**: Answers are matched to Follow-up Questions by `audio_url`, not by reference.
 

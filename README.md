@@ -54,9 +54,11 @@ Users speak their memories naturally. The system transcribes, asks intelligent f
 - **AI-powered follow-up questions** — GPT-4o-mini generates gentle, contextual questions to deepen stories (sensory details, emotions, people, places)
 - **Text-to-speech for questions** — Follow-ups are spoken aloud via streaming TTS, so users never need to read small text
 - **Timeline visualization** — All memories organized chronologically with time anchors extracted by AI
-- **Generator-Reviewer pattern** — Two-step AI validation ensures summaries are strictly grounded in source transcripts, preventing hallucinations in family legacy documents
-- **Client-side encryption** — All user content encrypted in the browser with AES-256-GCM before reaching the backend
-- **Meta-story generation** — Combine multiple events into a single flowing narrative with source attribution
+- **Generator-Reviewer pattern** — Two-step AI validation ensures Narratives are strictly grounded in source transcripts, preventing hallucinations in family legacy documents. The loop applies to Captured Stories and Meta-stories, and after two feedback retries an ungrounded Narrative is refused rather than shown
+- **Fail-closed recovery** — A refused Captured Story can stay a Draft or finish with an **Own-Words Narrative** made only of the Storyteller's own words. A refused Meta-story is not persisted and offers **Cancel** or **End with own words**
+- **Read-only Narratives** — A Narrative is attached exactly once via `POST /api/events/{id}/narrative`; the generic Story update rejects `summary`, `status`, and provenance
+- **Client-side encryption** — All persisted user content is encrypted in the browser with AES-256-GCM before reaching the backend, so the guarantee is at rest
+- **Meta-story generation** — Combine multiple Complete stories into a single flowing narrative. Source Stories are stored as structured provenance and must be owned, Complete, and created strictly earlier than the Meta-story, which makes composition acyclic by construction with no runtime cycle guard
 - **ZIP export** — Download complete stories as markdown + original audio/text sources, generated entirely in the browser
 - **Magic link authentication** — No passwords to remember; Firebase Auth sends email magic links or supports Google sign-in
 - **LLM observability** — LangFuse traces track every AI interaction with token usage, cost, and quality scores
@@ -109,18 +111,19 @@ All persisted user-generated text (titles, narratives, transcripts) is encrypted
 
 ### Generator-Reviewer Pattern
 
-The most critical AI component. Instead of a single LLM call for summaries:
+The most critical AI component. Instead of a single LLM call for Narratives:
 
-1. **Generator** creates a narrative from transcripts and Q&A
+1. **Generator** creates a narrative from transcripts and Q&A, or from Source Stories
 2. **Reviewer** validates every claim against source material using structured outputs (`response_format=GroundingValidation`)
 3. **Retry loop** with feedback (max 2 retries) if hallucinations are detected
-4. **Title + time anchor** extracted in separate validated calls
+4. **Fail-closed** — after the retries an ungrounded Narrative is refused with `422 narrative_ungrounded` and metadata only; it is never returned or persisted. The Storyteller can leave a Captured Story as a Draft or end with an Own-Words Narrative, and a refused Meta-story is not persisted
+5. **Title + time anchor** extracted in separate validated calls; an Own-Words Narrative derives them from the verbatim material
 
-This ensures that a fabricated detail never makes it into a family legacy document.
+The same loop applies to Meta-stories. This ensures that a fabricated detail never makes it into a family legacy document.
 
 ### LangFuse Observability
 
-Every user session is traced end-to-end: transcript analysis, follow-up generation, summary creation, TTS calls, and evaluation scoring. Token usage and estimated costs are attached to each trace. Question quality scores (relevance, specificity, open-endedness, diversity, expected richness) are logged for continuous improvement.
+Every user session is traced across the capture flow: transcript analysis, follow-up generation, summary creation, TTS calls, and evaluation scoring. Token usage and estimated costs are attached to each trace. Question quality scores (relevance, specificity, open-endedness, diversity, expected richness) are logged for continuous improvement.
 
 ---
 
