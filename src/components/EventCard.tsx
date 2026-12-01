@@ -17,6 +17,7 @@ export function EventCard({ event, onClick, multiSelectMode, selected, onSelect,
   const isDraft = event.status === 'draft'
 
   const handleClick = () => {
+    if (multiSelectMode) return
     if (onClick) {
       onClick(event)
     } else {
@@ -46,6 +47,7 @@ export function EventCard({ event, onClick, multiSelectMode, selected, onSelect,
 
   const isComplete = event.status === 'complete'
   const showCheckbox = multiSelectMode && isComplete
+  const cardInteractive = !multiSelectMode || showCheckbox
 
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.stopPropagation()
@@ -56,7 +58,7 @@ export function EventCard({ event, onClick, multiSelectMode, selected, onSelect,
 
   return (
     <div
-      className={`w-full text-left bg-white rounded-xl shadow-sm p-4 hover:shadow-md transition-shadow flex items-start gap-3 ${showCheckbox ? 'cursor-pointer' : ''}`}
+      className={`w-full text-left bg-white rounded-xl shadow-sm p-4 transition-shadow flex items-start gap-3 ${cardInteractive ? 'hover:shadow-md cursor-pointer' : 'opacity-60'}`}
       onClick={showCheckbox ? undefined : handleClick}
     >
       {showCheckbox && (

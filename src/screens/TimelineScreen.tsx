@@ -67,6 +67,8 @@ export function TimelineScreen() {
   }
 
   const handleSelectToggle = (eventId: string) => {
+    const target = events.find((event) => event.id === eventId)
+    if (target?.status !== 'complete') return
     toggleSelection(eventId)
   }
 

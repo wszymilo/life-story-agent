@@ -151,7 +151,8 @@
     "loadError": "Failed to load event",
     "notFound": "Event not found",
     "playError": "Failed to play audio",
-    "backToTimeline": "Back to Timeline"
+    "backToTimeline": "Back to Timeline",
+    "sourceStoriesTitle": "Source Stories"
   },
   "dashboard": {
     "title": "Evaluation Dashboard",
