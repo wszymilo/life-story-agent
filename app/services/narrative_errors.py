@@ -10,7 +10,8 @@ class NarrativeUngroundedError(Exception):
 
     Carries metadata only: attempt and retry counts, material counts, a coarse
     reason code, and a Title/Time Anchor derived from the verbatim source. It
-    never carries generated prose.
+    never carries generated prose. Captured Stories report transcript and answer
+    counts; a Meta-story reports its source count instead.
     """
 
     attempts: int
@@ -20,6 +21,7 @@ class NarrativeUngroundedError(Exception):
     reason: str
     suggested_title: str
     suggested_time_anchor: date | None
+    sources: int | None = None
 
     def __str__(self) -> str:
         return (
@@ -29,4 +31,22 @@ class NarrativeUngroundedError(Exception):
 
     @property
     def material(self) -> dict[str, int]:
+        if self.sources is not None:
+            return {"sources": self.sources}
         return {"transcripts": self.transcripts, "answers": self.answers}
+
+    def to_detail(self) -> dict:
+        """Return the stable 422 payload shared by both refusal routes."""
+        return {
+            "code": "narrative_ungrounded",
+            "attempts": self.attempts,
+            "retries": self.retries,
+            "material": self.material,
+            "reason": self.reason,
+            "suggested_title": self.suggested_title,
+            "suggested_time_anchor": (
+                self.suggested_time_anchor.isoformat()
+                if self.suggested_time_anchor
+                else None
+            ),
+        }

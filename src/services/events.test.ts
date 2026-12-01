@@ -9,6 +9,7 @@ import {
   addRecording,
   retryTranscribe,
   completeEvent,
+  generateMetaStory,
   NarrativeUngroundedError,
   AudioRecording,
 } from './events'
@@ -291,6 +292,61 @@ describe('events service', () => {
       mockFetch.mockResolvedValueOnce(createErrorResponse('Bad material', 422))
 
       await expect(completeEvent('evt-1', [], [])).rejects.toThrow('Bad material')
+    })
+  })
+
+  describe('generateMetaStory', () => {
+    const sources = [
+      { title: 'Alpha', summary: 'First', date: '1948', transcripts: [] },
+      { title: 'Beta', summary: 'Second', date: '1965', transcripts: [] },
+    ]
+
+    it('posts the sources to the meta-generate endpoint', async () => {
+      const result = { title: 'Combined', summary: 'A combined story.' }
+      mockFetch.mockResolvedValueOnce(
+        createFetchMock({ json: () => Promise.resolve(result) })
+      )
+
+      const returned = await generateMetaStory(sources)
+
+      expect(returned).toEqual(result)
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/api/events/meta-generate',
+        expect.objectContaining({ method: 'POST' })
+      )
+    })
+
+    it('parses the structured meta narrative_ungrounded refusal', async () => {
+      const detail = {
+        code: 'narrative_ungrounded',
+        attempts: 3,
+        retries: 2,
+        material: { sources: 2 },
+        reason: 'grounding_failed',
+        suggested_title: 'Alpha and Beta',
+        suggested_time_anchor: '1948-01-01',
+      }
+      mockFetch.mockResolvedValueOnce(
+        createFetchMock({
+          ok: false,
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          json: () => Promise.resolve({ detail }),
+        })
+      )
+
+      let caught: unknown
+      try {
+        await generateMetaStory(sources)
+      } catch (error) {
+        caught = error
+      }
+
+      expect(caught).toBeInstanceOf(NarrativeUngroundedError)
+      expect((caught as NarrativeUngroundedError).detail).toEqual(detail)
+      expect((caught as NarrativeUngroundedError).detail.material).toEqual({
+        sources: 2,
+      })
     })
   })
 })

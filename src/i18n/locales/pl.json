@@ -84,7 +84,15 @@
     "logoutConfirmTitle": "Wyloguj się",
     "logoutConfirmMessage": "Czy na pewno chcesz się wylogować?",
     "loadingMemories": "Ładujemy wspomnienia...",
-    "loadError": "Nie udało się załadować wspomnień"
+    "loadError": "Nie udało się załadować wspomnień",
+    "refused": {
+      "heading": "Nie udało się bezpiecznie połączyć tych historii",
+      "message": "Próbowaliśmy kilka razy, ale połączona historia nie mogła pozostać wierna Twoim słowom. Twoje historie źródłowe są bezpieczne. Możesz anulować albo zakończyć nową historię własnymi słowami, dokładnie tak, jak ją opowiedziałaś.",
+      "endWithOwnWords": "Zakończ moimi własnymi słowami",
+      "assembling": "Przygotowujemy Twoje własne słowa...",
+      "assemblyError": "Nie udało się dokończyć historii. Spróbuj ponownie.",
+      "fallbackTitle": "Moja historia"
+    }
   },
   "recording": {
     "title": "Opowiedz swoją historię",
