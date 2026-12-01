@@ -54,6 +54,12 @@ export interface AudioRecording {
   detail?: string
 }
 
+export interface RetryTranscriptionResponse {
+  recording_id: string
+  event_id: string
+  transcript: string
+}
+
 export async function createEvent(data: CreateEventInput): Promise<EventData> {
   return fetchJson<EventData>('/api/events', {
     method: 'POST',
@@ -143,10 +149,11 @@ export async function updateRecordingTranscript(
   })
 }
 
-export async function retryTranscribe(recordingId: string): Promise<AudioRecording> {
-  return fetchJson<AudioRecording>(`/api/events/recordings/${recordingId}/transcribe`, {
-    method: 'POST',
-  })
+export async function retryTranscribe(recordingId: string): Promise<RetryTranscriptionResponse> {
+  return fetchJson<RetryTranscriptionResponse>(
+    `/api/events/recordings/${recordingId}/transcribe`,
+    { method: 'POST' }
+  )
 }
 
 export interface CompletedEvent {
