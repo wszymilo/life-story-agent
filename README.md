@@ -101,11 +101,11 @@ The PWA follows a linear user flow designed for minimal cognitive load:
 
 ### Progressive Web App (PWA)
 
-Built as a PWA instead of a native app — no app store submission, single codebase, automatic updates. Works on any modern mobile browser with access to MediaRecorder API for audio capture.
+Built as a PWA instead of a native app: no app-store submission, single codebase, and updates on next load. Installability is manifest-only; there is no service worker or offline cache. Works on any modern mobile browser with access to MediaRecorder API for audio capture.
 
 ### Client-Side Encryption
 
-All user-generated text (titles, summaries, transcripts) is encrypted in the browser with AES-256-GCM via the Web Crypto API before transmission. The backend never sees plaintext user content. Meta-story generation uses a "Dance Flow" pattern: decrypt on client, send plaintext to backend for AI processing, receive result, encrypt, store.
+All persisted user-generated text (titles, narratives, transcripts) is encrypted in the browser with AES-256-GCM via the Web Crypto API before storage. The guarantee is at rest: plaintext may transit the backend for transcription and generation but is never persisted, and durable logs stay metadata-only. Meta-story generation uses a "Dance Flow" pattern: decrypt on client, send plaintext to backend for AI processing, receive result, encrypt, store.
 
 ### Generator-Reviewer Pattern
 
@@ -276,7 +276,7 @@ This is an MVP built as a bootcamp demo. Known gaps and planned improvements:
 
 | Area | Current State | Future |
 |------|--------------|--------|
-| **Offline support** | PWA shell caches static assets; no offline recording | Background sync for recordings, offline transcript queue |
+| **Offline support** | Manifest-only install; no service worker or offline caching | Background sync for recordings, offline transcript queue |
 | **Push notifications** | Not implemented | Reminders to continue a story, weekly memory prompts |
 | **Contextual enrichment** | User-provided context only | Wikipedia integration for historical facts matching event dates (world + Poland) |
 | **Map integration** | Places stored but not visualized | Interactive map of life events |

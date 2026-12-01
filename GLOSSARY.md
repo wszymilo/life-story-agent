@@ -29,11 +29,11 @@ The **Stories** a **Meta-story** is composed from.
 _Avoid_: Inputs, parents
 
 **Draft**:
-A **Captured Story** still being told, without a final **Narrative**. Only Captured Stories can be Draft.
+A **Captured Story** still being told, without a final **Narrative**. Only Captured Stories can be Draft; a **Meta-story** exists only once it is **Complete**.
 _Avoid_: Work in progress, unfinished
 
 **Complete**:
-A **Story** finalized with a **Narrative**; eligible for export and as a source of a **Meta-story**. A **Captured Story** becomes Complete only through the Storyteller's explicit finish action, once transcription has produced its main **Transcript** and its **Narrative** is generated.
+A **Story** finalized with a **Narrative**, either generated or an **Own-Words Narrative**; eligible for export and as a source of a **Meta-story**. A **Captured Story** becomes Complete only through the Storyteller's explicit finish action, once transcription has produced its main **Transcript** and its **Narrative** is produced.
 _Avoid_: Finished, done
 
 **Timeline**:
@@ -59,6 +59,10 @@ _Avoid_: Locale
 **Narrative**:
 The written telling of a **Story**, derived from its **Transcripts** and **Answers**, or, for a **Meta-story**, from its source **Stories**. It is derived and read-only; corrections are made by re-recording and regenerating.
 _Avoid_: Summary, digest
+
+**Own-Words Narrative**:
+A **Narrative** composed only of the Storyteller's own **Transcripts** and **Answers**, or, for a **Meta-story**, its **Source Stories**, used when a grounded generated **Narrative** cannot be produced. It is grounded by construction, derived, and read-only.
+_Avoid_: Fallback summary, raw transcript, dump
 
 **Recording**:
 An audio clip belonging to a **Captured Story**: either its main telling (exactly one) or an **Answer** (zero or more).
