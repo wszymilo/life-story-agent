@@ -95,6 +95,59 @@ class TestEventRepository:
 
         assert result == "trace-123"
 
+    @pytest.mark.asyncio
+    async def test_attach_narrative_returns_completed_row(self, mock_pool):
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        completed = {
+            "id": "evt-1",
+            "status": "complete",
+            "summary": "ciphertext",
+            "source_event_ids": "[]",
+        }
+        conn.fetchrow = AsyncMock(return_value=completed)
+
+        repo = EventRepository(mock_pool)
+        result = await repo.attach_narrative(
+            "evt-1",
+            "usr-1",
+            {
+                "title": "enc-title",
+                "summary": "enc-narrative",
+                "time_anchor": "Spring 1945",
+                "time_anchor_date": None,
+                "source_event_ids": ["evt-a", "evt-b"],
+            },
+        )
+
+        assert result == completed
+        sql, *args = conn.fetchrow.call_args[0]
+        assert "status = 'draft'" in sql
+        assert "summary IS NULL" in sql
+        assert "user_id = $2" in sql
+        assert args[0] == "evt-1"
+        assert args[1] == "usr-1"
+        assert args[6] == '["evt-a", "evt-b"]'
+
+    @pytest.mark.asyncio
+    async def test_attach_narrative_returns_none_when_no_row_matches(self, mock_pool):
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        conn.fetchrow = AsyncMock(return_value=None)
+
+        repo = EventRepository(mock_pool)
+        result = await repo.attach_narrative(
+            "evt-1",
+            "usr-1",
+            {
+                "title": "enc-title",
+                "summary": "enc-narrative",
+                "time_anchor": None,
+                "time_anchor_date": None,
+                "source_event_ids": [],
+            },
+        )
+
+        assert result is None
+
 
 class TestUserRepository:
     @pytest.mark.asyncio

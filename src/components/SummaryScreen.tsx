@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { completeEvent, getEvent, updateEvent, EventData, AudioRecording, QuestionAnswer } from '../services/events'
+import { attachNarrative, completeEvent, getEvent, EventData, AudioRecording, QuestionAnswer } from '../services/events'
 import { getEventWithQuestions } from '../services/interview'
 import { generateTTS } from '../services/interview'
 import { encrypt, decrypt } from '../lib/crypto'
@@ -68,13 +68,12 @@ export function SummaryScreen() {
       // Call complete with plaintext
       const completedEvent = await completeEvent(eventId, transcripts, questionsAndAnswers)
 
-      // Encrypt and store summary + title
+      // Attach the encrypted Narrative exactly once; this marks the Story Complete.
       const encryptedTitle = await encrypt(completedEvent.title, key)
       const encryptedSummary = await encrypt(completedEvent.summary, key)
-      await updateEvent(eventId, {
+      await attachNarrative(eventId, {
         title: encryptedTitle,
         summary: encryptedSummary,
-        status: 'complete',
         time_anchor_date: completedEvent.time_anchor_date,
       })
 

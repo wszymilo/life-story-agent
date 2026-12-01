@@ -1,5 +1,7 @@
-import asyncpg
+import json
 from typing import Any
+
+import asyncpg
 
 
 class EventRepository:
@@ -47,6 +49,46 @@ class EventRepository:
                 f"UPDATE events SET {sets} WHERE id = $1",
                 event_id, *values,
             )
+
+    async def attach_narrative(
+        self,
+        event_id: str,
+        user_id: str,
+        data: dict[str, Any],
+    ) -> dict[str, Any] | None:
+        """Attach a Narrative to an owned Draft Story exactly once.
+
+        Stores the encrypted Title and Narrative plus Time Anchor and provenance,
+        then marks the Story Complete. Returns the updated row, or None when no
+        owned Draft Story without a Narrative matches.
+        """
+        source_event_ids = [str(source_id) for source_id in data["source_event_ids"]]
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """
+                UPDATE events
+                   SET title = $3,
+                       summary = $4,
+                       time_anchor = $5,
+                       time_anchor_date = $6,
+                       source_event_ids = $7,
+                       status = 'complete',
+                       updated_at = NOW()
+                 WHERE id = $1
+                   AND user_id = $2
+                   AND status = 'draft'
+                   AND summary IS NULL
+                RETURNING *
+                """,
+                event_id,
+                user_id,
+                data["title"],
+                data["summary"],
+                data["time_anchor"],
+                data["time_anchor_date"],
+                json.dumps(source_event_ids),
+            )
+            return dict(row) if row else None
 
     async def delete(self, event_id: str) -> None:
         async with self.pool.acquire() as conn:

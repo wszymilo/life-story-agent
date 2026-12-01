@@ -3,6 +3,7 @@ import {
   createEvent,
   getEvent,
   updateEvent,
+  attachNarrative,
   listEvents,
   deleteEvent,
   addRecording,
@@ -76,6 +77,64 @@ describe('events service', () => {
       mockFetch.mockResolvedValueOnce(createErrorResponse('Invalid', 422))
 
       await expect(updateEvent('evt-1', { title: '' })).rejects.toThrow('Invalid')
+    })
+
+    it('sends only editable fields, never narrative, status, or provenance', async () => {
+      mockFetch.mockResolvedValueOnce(createFetchMock({ json: () => Promise.resolve({ id: 'evt-1' }) }))
+
+      await updateEvent('evt-1', {
+        title: 'Updated',
+        time_anchor: 'Spring 1945',
+        time_anchor_date: '1945-04-01',
+        place: 'Warsaw',
+      })
+
+      const body = JSON.parse(String(mockFetch.mock.calls[0][1]?.body))
+      expect(body).toEqual({
+        title: 'Updated',
+        time_anchor: 'Spring 1945',
+        time_anchor_date: '1945-04-01',
+        place: 'Warsaw',
+      })
+      expect(body).not.toHaveProperty('summary')
+      expect(body).not.toHaveProperty('status')
+      expect(body).not.toHaveProperty('source_event_ids')
+    })
+  })
+
+  describe('attachNarrative', () => {
+    it('posts the encrypted narrative to the attach endpoint', async () => {
+      const mockEvent = { id: 'evt-1', title: 'enc-title', summary: 'enc-narrative', status: 'complete' }
+      mockFetch.mockResolvedValueOnce(createFetchMock({ json: () => Promise.resolve(mockEvent) }))
+
+      const result = await attachNarrative('evt-1', {
+        title: 'enc-title',
+        summary: 'enc-narrative',
+        time_anchor_date: '1945-04-01',
+        source_event_ids: ['evt-a'],
+      })
+
+      expect(result).toEqual(mockEvent)
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/api/events/evt-1/narrative',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            title: 'enc-title',
+            summary: 'enc-narrative',
+            time_anchor_date: '1945-04-01',
+            source_event_ids: ['evt-a'],
+          }),
+        })
+      )
+    })
+
+    it('throws on conflict', async () => {
+      mockFetch.mockResolvedValueOnce(createErrorResponse('Already attached', 409))
+
+      await expect(
+        attachNarrative('evt-1', { title: 't', summary: 's' })
+      ).rejects.toThrow('Already attached')
     })
   })
 
