@@ -9,6 +9,7 @@ import {
   addRecording,
   retryTranscribe,
   completeEvent,
+  NarrativeUngroundedError,
   AudioRecording,
 } from './events'
 import { createFetchMock, createErrorResponse, mockFetch } from '../test/fetch-mock'
@@ -258,6 +259,42 @@ describe('events service', () => {
       mockFetch.mockResolvedValueOnce(createErrorResponse('Not found', 404))
 
       await expect(completeEvent('evt-1', [], [])).rejects.toThrow()
+    })
+
+    it('parses the structured narrative_ungrounded refusal', async () => {
+      const detail = {
+        code: 'narrative_ungrounded',
+        attempts: 3,
+        retries: 2,
+        material: { transcripts: 1, answers: 2 },
+        reason: 'grounding_failed',
+        suggested_title: 'Childhood near Krakow',
+        suggested_time_anchor: '1948-01-01',
+      }
+      mockFetch.mockResolvedValueOnce(
+        createFetchMock({
+          ok: false,
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          json: () => Promise.resolve({ detail }),
+        })
+      )
+
+      let caught: unknown
+      try {
+        await completeEvent('evt-1', ['text'], [])
+      } catch (error) {
+        caught = error
+      }
+
+      expect(caught).toBeInstanceOf(NarrativeUngroundedError)
+      expect((caught as NarrativeUngroundedError).detail).toEqual(detail)
+    })
+
+    it('keeps a plain string 422 message', async () => {
+      mockFetch.mockResolvedValueOnce(createErrorResponse('Bad material', 422))
+
+      await expect(completeEvent('evt-1', [], [])).rejects.toThrow('Bad material')
     })
   })
 })

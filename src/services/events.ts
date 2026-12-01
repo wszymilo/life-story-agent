@@ -1,5 +1,71 @@
 import { fetchApi, fetchJson } from './api'
 
+export interface NarrativeUngroundedDetail {
+  code: 'narrative_ungrounded'
+  attempts: number
+  retries: number
+  material: { transcripts: number; answers: number }
+  reason: string
+  suggested_title: string
+  suggested_time_anchor: string | null
+}
+
+/** Refusal returned when a generated Narrative cannot be grounded. */
+export class NarrativeUngroundedError extends Error {
+  readonly detail: NarrativeUngroundedDetail
+
+  constructor(detail: NarrativeUngroundedDetail) {
+    super('Narrative ungrounded')
+    this.name = 'NarrativeUngroundedError'
+    this.detail = detail
+  }
+}
+
+function getDetail(body: unknown): unknown {
+  if (typeof body === 'object' && body !== null && 'detail' in body) {
+    return (body as { detail: unknown }).detail
+  }
+  return undefined
+}
+
+function isNarrativeUngroundedDetail(
+  value: unknown
+): value is NarrativeUngroundedDetail {
+  if (typeof value !== 'object' || value === null) return false
+  const detail = value as Record<string, unknown>
+  const material = detail.material
+  return (
+    detail.code === 'narrative_ungrounded' &&
+    typeof detail.attempts === 'number' &&
+    typeof detail.retries === 'number' &&
+    typeof detail.reason === 'string' &&
+    typeof detail.suggested_title === 'string' &&
+    (detail.suggested_time_anchor === null ||
+      typeof detail.suggested_time_anchor === 'string') &&
+    typeof material === 'object' &&
+    material !== null &&
+    typeof (material as Record<string, unknown>).transcripts === 'number' &&
+    typeof (material as Record<string, unknown>).answers === 'number'
+  )
+}
+
+function getDetailMessage(detail: unknown, status: number): string {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    return detail
+      .map((entry) => {
+        if (typeof entry === 'string') return entry
+        if (typeof entry === 'object' && entry !== null && 'msg' in entry) {
+          const msg = (entry as { msg?: unknown }).msg
+          return typeof msg === 'string' ? msg : String(entry)
+        }
+        return String(entry)
+      })
+      .join('; ')
+  }
+  return `Request failed: ${status}`
+}
+
 export interface RecordingError extends Error {
   audioUrl?: string
   recordingId?: string
@@ -167,11 +233,20 @@ export async function completeEvent(
   transcripts: string[],
   questionsAndAnswers: QuestionAnswer[]
 ): Promise<CompletedEvent> {
-  return fetchJson<CompletedEvent>(`/api/events/${eventId}/complete`, {
+  const response = await fetchApi(`/api/events/${eventId}/complete`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ transcripts, questions_and_answers: questionsAndAnswers }),
   })
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => ({}))
+    const detail = getDetail(body)
+    if (isNarrativeUngroundedDetail(detail)) {
+      throw new NarrativeUngroundedError(detail)
+    }
+    throw new Error(getDetailMessage(detail, response.status))
+  }
+  return response.json()
 }
 
 export interface MetaStorySource {

@@ -1,6 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { SummaryScreen } from './SummaryScreen'
+import {
+  NarrativeUngroundedError,
+  NarrativeUngroundedDetail,
+} from '../services/events'
+
+function refusal(
+  overrides: Partial<NarrativeUngroundedDetail> = {}
+): NarrativeUngroundedError {
+  return new NarrativeUngroundedError({
+    code: 'narrative_ungrounded',
+    attempts: 3,
+    retries: 2,
+    material: { transcripts: 1, answers: 2 },
+    reason: 'grounding_failed',
+    suggested_title: 'Childhood on the farm',
+    suggested_time_anchor: '1948-01-01',
+    ...overrides,
+  })
+}
 
 const mockCompleteEvent = vi.fn()
 const mockGetEvent = vi.fn()
@@ -15,12 +35,16 @@ vi.mock('react-router-dom', () => ({
   useParams: () => ({ eventId: 'evt-1' }),
 }))
 
-vi.mock('../services/events', () => ({
-  completeEvent: (...args: unknown[]) => mockCompleteEvent(...args),
-  getEvent: (...args: unknown[]) => mockGetEvent(...args),
-  updateEvent: (...args: unknown[]) => mockUpdateEvent(...args),
-  attachNarrative: (...args: unknown[]) => mockAttachNarrative(...args),
-}))
+vi.mock('../services/events', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/events')>()
+  return {
+    ...actual,
+    completeEvent: (...args: unknown[]) => mockCompleteEvent(...args),
+    getEvent: (...args: unknown[]) => mockGetEvent(...args),
+    updateEvent: (...args: unknown[]) => mockUpdateEvent(...args),
+    attachNarrative: (...args: unknown[]) => mockAttachNarrative(...args),
+  }
+})
 
 vi.mock('../services/interview', () => ({
   generateTTS: (...args: unknown[]) => mockGenerateTTS(...args),
@@ -167,5 +191,133 @@ describe('SummaryScreen', () => {
       },
       { timeout: 2000 }
     )
+  })
+
+  it('shows a refusal with two actions and no retry', async () => {
+    mockCompleteEvent.mockRejectedValueOnce(refusal())
+
+    render(<SummaryScreen />)
+
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole('button', { name: /end with my own words/i })
+        ).toBeInTheDocument()
+      },
+      { timeout: 2000 }
+    )
+    expect(
+      screen.getByRole('button', { name: /leave as draft/i })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument()
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockAttachNarrative).not.toHaveBeenCalled()
+  })
+
+  it('leaves the story as a draft without attaching', async () => {
+    const user = userEvent.setup()
+    mockCompleteEvent.mockRejectedValueOnce(refusal())
+
+    render(<SummaryScreen />)
+
+    const leave = await screen.findByRole('button', { name: /leave as draft/i })
+    await user.click(leave)
+
+    expect(mockNavigate).toHaveBeenCalledWith('/')
+    expect(mockAttachNarrative).not.toHaveBeenCalled()
+  })
+
+  it('assembles the own-words narrative from transcript and Q&A in order', async () => {
+    const user = userEvent.setup()
+    const recordings = [
+      {
+        id: 'rec-1',
+        event_id: 'evt-1',
+        sequence_order: 1,
+        audio_url: 'url-1',
+        transcript: 'enc:Main transcript.',
+        recording_type: 'initial_story',
+        duration_seconds: 60,
+        created_at: '2024-01-01T00:00:00Z',
+      },
+      {
+        id: 'rec-2',
+        event_id: 'evt-1',
+        sequence_order: 2,
+        audio_url: 'url-2',
+        transcript: 'enc:First answer.',
+        recording_type: 'follow_up',
+        duration_seconds: 30,
+        created_at: '2024-01-01T00:01:00Z',
+      },
+      {
+        id: 'rec-3',
+        event_id: 'evt-1',
+        sequence_order: 3,
+        audio_url: 'url-3',
+        transcript: 'enc:Second answer.',
+        recording_type: 'follow_up',
+        duration_seconds: 30,
+        created_at: '2024-01-01T00:02:00Z',
+      },
+    ]
+    const questions = [
+      {
+        id: 'q-1',
+        event_id: 'evt-1',
+        question_text: 'enc:First question?',
+        was_answered: true,
+        audio_url: 'url-2',
+        sequence_order: 1,
+        created_at: '2024-01-01T00:01:00Z',
+      },
+      {
+        id: 'q-2',
+        event_id: 'evt-1',
+        question_text: 'enc:Second question?',
+        was_answered: true,
+        audio_url: 'url-3',
+        sequence_order: 2,
+        created_at: '2024-01-01T00:02:00Z',
+      },
+    ]
+    const eventFixture = {
+      id: 'evt-1',
+      title: 'My Story',
+      summary: null,
+      status: 'draft',
+      recordings,
+      follow_up_questions: questions,
+    }
+    mockGetEvent.mockResolvedValue(eventFixture)
+    mockGetEventWithQuestions.mockResolvedValue(eventFixture)
+    mockCompleteEvent.mockRejectedValueOnce(refusal())
+
+    render(<SummaryScreen />)
+
+    const ownWords = await screen.findByRole('button', {
+      name: /end with my own words/i,
+    })
+    await user.click(ownWords)
+
+    const expectedNarrative =
+      'Main transcript.\n\n' +
+      'Q: First question?\nA: First answer.\n\n' +
+      'Q: Second question?\nA: Second answer.'
+
+    await waitFor(
+      () => {
+        expect(mockAttachNarrative).toHaveBeenCalledWith('evt-1', {
+          title: 'enc:Childhood on the farm',
+          summary: `enc:${expectedNarrative}`,
+          time_anchor_date: '1948-01-01',
+        })
+      },
+      { timeout: 2000 }
+    )
+    expect(mockAttachNarrative).toHaveBeenCalledTimes(1)
+    expect(
+      await screen.findByText(/storyteller's own words/i)
+    ).toBeInTheDocument()
   })
 })
