@@ -64,13 +64,13 @@ class TestAttachNarrative:
     async def test_attach_stores_ciphertext_and_marks_complete(self, ctx):
         client, event_repo = ctx
         event_id = uuid.uuid4()
-        source_id = uuid.uuid4()
+        source_ids = [uuid.uuid4(), uuid.uuid4()]
         completed = make_event(
             id=str(event_id),
             title="enc-title",
             summary="enc-narrative",
             status="complete",
-            source_event_ids=[str(source_id)],
+            source_event_ids=[str(source_id) for source_id in source_ids],
         )
         event_repo.fetch_by_id = AsyncMock(return_value=make_event(id=str(event_id)))
         event_repo.fetch_by_ids = AsyncMock(
@@ -81,6 +81,7 @@ class TestAttachNarrative:
                     summary="src",
                     created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
                 )
+                for source_id in source_ids
             ]
         )
         event_repo.attach_narrative = AsyncMock(return_value=completed)
@@ -92,7 +93,7 @@ class TestAttachNarrative:
                 "summary": "enc-narrative",
                 "time_anchor": "Spring 1945",
                 "time_anchor_date": "1945-04-01",
-                "source_event_ids": [str(source_id)],
+                "source_event_ids": [str(source_id) for source_id in source_ids],
             },
         )
 
@@ -100,7 +101,7 @@ class TestAttachNarrative:
         body = resp.json()
         assert body["status"] == "complete"
         assert body["summary"] == "enc-narrative"
-        assert body["source_event_ids"] == [str(source_id)]
+        assert body["source_event_ids"] == [str(source_id) for source_id in source_ids]
         event_repo.attach_narrative.assert_awaited_once_with(
             str(event_id),
             "user-1",
@@ -109,7 +110,7 @@ class TestAttachNarrative:
                 "summary": "enc-narrative",
                 "time_anchor": "Spring 1945",
                 "time_anchor_date": date(1945, 4, 1),
-                "source_event_ids": [str(source_id)],
+                "source_event_ids": [str(source_id) for source_id in source_ids],
             },
         )
 
@@ -173,12 +174,29 @@ class TestSourceEligibility:
             },
         )
 
+    async def test_single_unique_source_is_client_error(self, ctx):
+        client, event_repo = ctx
+        event_id = uuid.uuid4()
+        source = make_event(
+            id=str(uuid.uuid4()),
+            status="complete",
+            created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+        )
+        self._prepare(event_repo, event_id, source_ids=[source])
+
+        resp = await self._attach(
+            client, event_id, [uuid.UUID(source["id"]), uuid.UUID(source["id"])]
+        )
+
+        assert resp.status_code == 400
+        event_repo.attach_narrative.assert_not_called()
+
     async def test_missing_source_is_client_error(self, ctx):
         client, event_repo = ctx
         event_id = uuid.uuid4()
         self._prepare(event_repo, event_id, source_ids=[])
 
-        resp = await self._attach(client, event_id, [uuid.uuid4()])
+        resp = await self._attach(client, event_id, [uuid.uuid4(), uuid.uuid4()])
 
         assert resp.status_code == 400
         event_repo.attach_narrative.assert_not_called()
@@ -203,14 +221,19 @@ class TestSourceEligibility:
     async def test_draft_source_is_client_error(self, ctx):
         client, event_repo = ctx
         event_id = uuid.uuid4()
-        draft_source = make_event(
-            id=str(uuid.uuid4()),
-            status="draft",
-            created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
-        )
-        self._prepare(event_repo, event_id, source_ids=[draft_source])
+        draft_sources = [
+            make_event(
+                id=str(uuid.uuid4()),
+                status="draft",
+                created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+            )
+            for _ in range(2)
+        ]
+        self._prepare(event_repo, event_id, source_ids=draft_sources)
 
-        resp = await self._attach(client, event_id, [uuid.UUID(draft_source["id"])])
+        resp = await self._attach(
+            client, event_id, [uuid.UUID(source["id"]) for source in draft_sources]
+        )
 
         assert resp.status_code == 400
         event_repo.attach_narrative.assert_not_called()
@@ -227,14 +250,19 @@ class TestSourceEligibility:
     ):
         client, event_repo = ctx
         event_id = uuid.uuid4()
-        source = make_event(
-            id=str(uuid.uuid4()),
-            status="complete",
-            created_at=source_created_at,
-        )
-        self._prepare(event_repo, event_id, source_ids=[source])
+        sources = [
+            make_event(
+                id=str(uuid.uuid4()),
+                status="complete",
+                created_at=source_created_at,
+            )
+            for _ in range(2)
+        ]
+        self._prepare(event_repo, event_id, source_ids=sources)
 
-        resp = await self._attach(client, event_id, [uuid.UUID(source["id"])])
+        resp = await self._attach(
+            client, event_id, [uuid.UUID(source["id"]) for source in sources]
+        )
 
         assert resp.status_code == 422
         event_repo.attach_narrative.assert_not_called()
@@ -242,14 +270,19 @@ class TestSourceEligibility:
     async def test_older_complete_source_is_accepted(self, ctx):
         client, event_repo = ctx
         event_id = uuid.uuid4()
-        source = make_event(
-            id=str(uuid.uuid4()),
-            status="complete",
-            created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
-        )
-        self._prepare(event_repo, event_id, source_ids=[source])
+        sources = [
+            make_event(
+                id=str(uuid.uuid4()),
+                status="complete",
+                created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+            )
+            for _ in range(2)
+        ]
+        self._prepare(event_repo, event_id, source_ids=sources)
 
-        resp = await self._attach(client, event_id, [uuid.UUID(source["id"])])
+        resp = await self._attach(
+            client, event_id, [uuid.UUID(source["id"]) for source in sources]
+        )
 
         assert resp.status_code == 200
         event_repo.attach_narrative.assert_awaited_once()
@@ -257,16 +290,21 @@ class TestSourceEligibility:
     async def test_meta_story_can_be_a_source(self, ctx):
         client, event_repo = ctx
         event_id = uuid.uuid4()
-        source = make_event(
-            id=str(uuid.uuid4()),
-            status="complete",
-            summary="meta narrative",
-            source_event_ids=["older-1", "older-2"],
-            created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
-        )
-        self._prepare(event_repo, event_id, source_ids=[source])
+        sources = [
+            make_event(
+                id=str(uuid.uuid4()),
+                status="complete",
+                summary="meta narrative",
+                source_event_ids=["older-1", "older-2"],
+                created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+            )
+            for _ in range(2)
+        ]
+        self._prepare(event_repo, event_id, source_ids=sources)
 
-        resp = await self._attach(client, event_id, [uuid.UUID(source["id"])])
+        resp = await self._attach(
+            client, event_id, [uuid.UUID(source["id"]) for source in sources]
+        )
 
         assert resp.status_code == 200
         event_repo.attach_narrative.assert_awaited_once()
