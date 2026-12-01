@@ -1,4 +1,4 @@
-import { fetchApi, fetchJson } from './api'
+import { ApiError, fetchApi, fetchJson } from './api'
 
 export interface NarrativeUngroundedDetail {
   code: 'narrative_ungrounded'
@@ -21,13 +21,6 @@ export class NarrativeUngroundedError extends Error {
     this.name = 'NarrativeUngroundedError'
     this.detail = detail
   }
-}
-
-function getDetail(body: unknown): unknown {
-  if (typeof body === 'object' && body !== null && 'detail' in body) {
-    return (body as { detail: unknown }).detail
-  }
-  return undefined
 }
 
 function isNarrativeUngroundedDetail(
@@ -53,31 +46,11 @@ function isNarrativeUngroundedDetail(
   )
 }
 
-async function throwIfNarrativeUngrounded(response: Response): Promise<void> {
-  if (response.ok) return
-  const body: unknown = await response.json().catch(() => ({}))
-  const detail = getDetail(body)
-  if (isNarrativeUngroundedDetail(detail)) {
-    throw new NarrativeUngroundedError(detail)
+function convertNarrativeRefusal(error: unknown): never {
+  if (error instanceof ApiError && isNarrativeUngroundedDetail(error.detail)) {
+    throw new NarrativeUngroundedError(error.detail)
   }
-  throw new Error(getDetailMessage(detail, response.status))
-}
-
-function getDetailMessage(detail: unknown, status: number): string {
-  if (typeof detail === 'string') return detail
-  if (Array.isArray(detail)) {
-    return detail
-      .map((entry) => {
-        if (typeof entry === 'string') return entry
-        if (typeof entry === 'object' && entry !== null && 'msg' in entry) {
-          const msg = (entry as { msg?: unknown }).msg
-          return typeof msg === 'string' ? msg : String(entry)
-        }
-        return String(entry)
-      })
-      .join('; ')
-  }
-  return `Request failed: ${status}`
+  throw error
 }
 
 export interface RecordingError extends Error {
@@ -254,13 +227,15 @@ export async function completeEvent(
   transcripts: string[],
   questionsAndAnswers: QuestionAnswer[]
 ): Promise<CompletedEvent> {
-  const response = await fetchApi(`/api/events/${eventId}/complete`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ transcripts, questions_and_answers: questionsAndAnswers }),
-  })
-  await throwIfNarrativeUngrounded(response)
-  return response.json()
+  try {
+    return await fetchJson<CompletedEvent>(`/api/events/${eventId}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcripts, questions_and_answers: questionsAndAnswers }),
+    })
+  } catch (error) {
+    return convertNarrativeRefusal(error)
+  }
 }
 
 export interface MetaStorySource {
@@ -282,11 +257,13 @@ export interface MetaStoryResult {
 }
 
 export async function generateMetaStory(sources: MetaStorySource[]): Promise<MetaStoryResult> {
-  const response = await fetchApi('/api/events/meta-generate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sources }),
-  })
-  await throwIfNarrativeUngrounded(response)
-  return response.json()
+  try {
+    return await fetchJson<MetaStoryResult>('/api/events/meta-generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sources }),
+    })
+  } catch (error) {
+    return convertNarrativeRefusal(error)
+  }
 }
