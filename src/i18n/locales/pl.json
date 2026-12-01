@@ -137,7 +137,18 @@
     "playing": "Odtwarzamy...",
     "saveAndContinue": "Zapisz i przejdź do osi czasu",
     "playbackError": "Odtwarzanie nie powiodło się",
-    "generateError": "Nie udało się wygenerować audio"
+    "generateError": "Nie udało się wygenerować audio",
+    "ownWordsBadge": "Własnymi słowami opowiadającej",
+    "ownWordsFallbackTitle": "Moja historia",
+    "refused": {
+      "title": "Zadbajmy o Twoją historię",
+      "heading": "Nie udało się bezpiecznie opowiedzieć tej historii",
+      "message": "Próbowaliśmy kilka razy, ale nie udało się napisać jej tak, aby pozostała wierna Twoim słowom. Twoje nagrania są bezpieczne. Możesz zostawić historię jako wersję roboczą albo zakończyć ją własnymi słowami, dokładnie tak, jak ją opowiedziałaś.",
+      "leaveAsDraft": "Zostaw jako wersję roboczą",
+      "endWithOwnWords": "Zakończ moimi własnymi słowami",
+      "assembling": "Przygotowujemy Twoje własne słowa...",
+      "assemblyError": "Nie udało się dokończyć historii. Spróbuj ponownie."
+    }
   },
   "eventDetail": {
     "draftBadge": "Wersja robocza",
@@ -183,6 +194,7 @@
   "export": {
     "summary": "Podsumowanie",
     "recordings": "Nagrania",
+    "ownWords": "Własnymi słowami opowiadającej",
     "exportedFrom": "Wyeksportowano z aplikacji Wspomnienia",
     "untitledStory": "Historia bez tytułu"
   }

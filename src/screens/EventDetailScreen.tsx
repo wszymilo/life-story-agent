@@ -11,6 +11,7 @@ import { useEventExport } from '../hooks/useEventExport'
 import { useEncryption } from '../hooks/useEncryption'
 import { decrypt } from '../lib/crypto'
 import { extractErrorMessage } from '../lib/errors'
+import { isOwnWords } from '../lib/ownWords'
 import { formatDate, formatDuration } from '../lib/date'
 
 export function EventDetailScreen() {
@@ -132,7 +133,7 @@ export function EventDetailScreen() {
 
   const handleExport = () => {
     if (!event) return
-    downloadExport(event)
+    downloadExport(event, { ownWords: isOwnWords(event.id) })
   }
 
   const playAudio = async (recording: AudioRecording) => {
@@ -217,6 +218,11 @@ export function EventDetailScreen() {
 
           {event.summary && (
             <div className="prose max-w-none">
+              {isOwnWords(event.id) && (
+                <p className="text-lg font-medium text-green-700 mb-3">
+                  {t('summary.ownWordsBadge')}
+                </p>
+              )}
               <p className="text-gray-700 whitespace-pre-wrap">{event.summary}</p>
             </div>
           )}

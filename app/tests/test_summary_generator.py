@@ -1,11 +1,15 @@
 """Tests for summary generator service."""
 
+import re
+from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from api.schemas.summary import GroundingValidation
 from services import summary_generator
+from services.narrative_errors import NarrativeUngroundedError
 from services.summary_generator import (
     _generate_summary_text,
     _generate_title,
@@ -382,10 +386,10 @@ class TestGeneratorReviewerContract:
         assert result.was_retried is True
 
     @pytest.mark.asyncio
-    async def test_all_failing_sequence_caps_at_three_generator_and_reviewer_calls(
+    async def test_all_failing_sequence_refuses_after_cap(
         self, monkeypatch
     ):
-        """An ungrounded sequence stops after two feedback retries."""
+        """An ungrounded sequence refuses after two feedback retries."""
         client = FakeOpenAIClient(
             review_verdicts=[
                 (False, "Still not grounded."),
@@ -396,20 +400,84 @@ class TestGeneratorReviewerContract:
         )
         _install_fake_client(monkeypatch, client)
 
-        result = await generate_summary(
-            transcripts=["I was born in Warsaw in 1950."],
-            questions_and_answers=[],
-            language="pl",
-        )
+        with pytest.raises(NarrativeUngroundedError) as excinfo:
+            await generate_summary(
+                transcripts=[
+                    "Childhood on the family farm near Krakow in 1948."
+                ],
+                questions_and_answers=[
+                    {"question": "Where?", "answer": "Near Krakow."}
+                ],
+                language="pl",
+            )
 
+        error = excinfo.value
         labels = client.labels()
-        generator_calls = labels.count("generator") + labels.count("regenerator")
-        assert generator_calls == 3
         assert labels.count("generator") == 1
         assert labels.count("regenerator") == 2
         assert labels.count("reviewer") == 3
-        assert result.summary == "Draft three."
-        assert result.was_retried is True
+        assert "title" not in labels
+        assert "time_anchor" not in labels
+
+        assert error.attempts == 3
+        assert error.retries == 2
+        assert error.material == {"transcripts": 1, "answers": 1}
+        assert error.reason == "grounding_failed"
+        assert error.suggested_title.startswith("Childhood")
+        assert "Draft" not in error.suggested_title
+        assert error.suggested_time_anchor == date(1948, 1, 1)
+
+    @pytest.mark.asyncio
+    async def test_refusal_str_contains_no_prose(self, monkeypatch):
+        """The refusal message carries metadata only, never source or draft text."""
+        client = FakeOpenAIClient(
+            review_verdicts=[(False, ""), (False, ""), (False, "")],
+            summary_texts=["Secret draft one.", "Secret draft two.", "Secret draft three."],
+        )
+        _install_fake_client(monkeypatch, client)
+
+        with pytest.raises(NarrativeUngroundedError) as excinfo:
+            await generate_summary(
+                transcripts=["A very private memory about Krakow in 1948."],
+                questions_and_answers=[],
+                language="pl",
+            )
+
+        message = str(excinfo.value)
+        assert "Krakow" not in message
+        assert "Secret draft" not in message
+
+    @pytest.mark.asyncio
+    async def test_refusal_logs_metadata_only(self, monkeypatch):
+        """Refusal logging never receives source or draft prose."""
+        client = FakeOpenAIClient(
+            review_verdicts=[(False, ""), (False, ""), (False, "")],
+            summary_texts=["Secret draft one.", "Secret draft two.", "Secret draft three."],
+        )
+        _install_fake_client(monkeypatch, client)
+        fake_logger = MagicMock()
+        monkeypatch.setattr(summary_generator, "logger", fake_logger)
+
+        with pytest.raises(NarrativeUngroundedError):
+            await generate_summary(
+                transcripts=["A very private memory about Krakow in 1948."],
+                questions_and_answers=[],
+                language="pl",
+            )
+
+        logged = repr(fake_logger.mock_calls)
+        assert "Krakow" not in logged
+        assert "Secret draft" not in logged
+        assert "feedback" not in logged
+
+    def test_text_bearing_decorators_disable_io_capture(self):
+        """Every summary @observe disables input and output capture."""
+        source = Path(summary_generator.__file__).read_text(encoding="utf-8")
+        decorators = re.findall(r"@observe\([^)]*\)", source)
+        assert decorators
+        for decorator in decorators:
+            assert "capture_input=False" in decorator
+            assert "capture_output=False" in decorator
 
     @pytest.mark.asyncio
     async def test_empty_material_makes_no_llm_calls(self, monkeypatch):

@@ -137,7 +137,18 @@
     "playing": "Playing...",
     "saveAndContinue": "Save & Continue to Timeline",
     "playbackError": "Playback failed",
-    "generateError": "Failed to generate audio"
+    "generateError": "Failed to generate audio",
+    "ownWordsBadge": "In the Storyteller's own words",
+    "ownWordsFallbackTitle": "My Story",
+    "refused": {
+      "title": "Let's keep your story safe",
+      "heading": "We couldn't safely retell this story",
+      "message": "We tried a few times, but we couldn't write it in a way that stays true to your own words. Your recordings are safe. You can leave it as a draft, or finish it with your own words, exactly as you told them.",
+      "leaveAsDraft": "Leave as Draft",
+      "endWithOwnWords": "End with my own words",
+      "assembling": "Preparing your own words...",
+      "assemblyError": "We couldn't finish your story. Please try again."
+    }
   },
   "eventDetail": {
     "draftBadge": "Draft",
@@ -183,6 +194,7 @@
   "export": {
     "summary": "Summary",
     "recordings": "Recordings",
+    "ownWords": "In the Storyteller's own words",
     "exportedFrom": "Exported from Life Story Agent",
     "untitledStory": "Untitled Story"
   }

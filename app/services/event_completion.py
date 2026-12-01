@@ -3,6 +3,7 @@ from typing import Any
 from api.logging_config import get_logger
 from db.repositories import EventRepository, UserRepository
 from fastapi import HTTPException, status
+from services.narrative_errors import NarrativeUngroundedError
 from services.summary_generator import generate_summary
 
 logger = get_logger()
@@ -36,6 +37,23 @@ async def complete_event_session(
             transcripts=transcripts,
             questions_and_answers=questions_and_answers,
             language=user_language,
+        )
+    except NarrativeUngroundedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "narrative_ungrounded",
+                "attempts": e.attempts,
+                "retries": e.retries,
+                "material": e.material,
+                "reason": e.reason,
+                "suggested_title": e.suggested_title,
+                "suggested_time_anchor": (
+                    e.suggested_time_anchor.isoformat()
+                    if e.suggested_time_anchor
+                    else None
+                ),
+            },
         )
     except Exception as e:
         raise HTTPException(

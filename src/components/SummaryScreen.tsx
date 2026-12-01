@@ -1,10 +1,20 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { attachNarrative, completeEvent, getEvent, EventData, AudioRecording, QuestionAnswer } from '../services/events'
+import {
+  attachNarrative,
+  completeEvent,
+  getEvent,
+  NarrativeUngroundedDetail,
+  NarrativeUngroundedError,
+  EventData,
+  AudioRecording,
+  QuestionAnswer,
+} from '../services/events'
 import { getEventWithQuestions } from '../services/interview'
 import { generateTTS } from '../services/interview'
 import { encrypt, decrypt } from '../lib/crypto'
+import { markOwnWords } from '../lib/ownWords'
 import { TopBar } from './TopBar'
 import { LoadingScreen } from './LoadingScreen'
 import { ErrorFallback } from './ErrorFallback'
@@ -12,7 +22,24 @@ import { extractErrorMessage } from '../lib/errors'
 import { useAudioPlayer } from '../hooks/useAudioPlayer'
 import { useEncryption } from '../hooks/useEncryption'
 
-type SummaryState = 'loading' | 'ready' | 'playing' | 'error'
+type SummaryState = 'loading' | 'ready' | 'playing' | 'error' | 'refused'
+
+interface OwnWordsMaterial {
+  transcripts: string[]
+  questionsAndAnswers: QuestionAnswer[]
+}
+
+/** Compose the Storyteller's own words: main Transcript, then Q&A in order. */
+function assembleOwnWords(material: OwnWordsMaterial): string {
+  const parts: string[] = []
+  if (material.transcripts.length > 0) {
+    parts.push(material.transcripts.join('\n\n'))
+  }
+  for (const pair of material.questionsAndAnswers) {
+    parts.push(`Q: ${pair.question}\nA: ${pair.answer}`)
+  }
+  return parts.join('\n\n')
+}
 
 export function SummaryScreen() {
   const { eventId } = useParams<{ eventId: string }>()
@@ -21,6 +48,11 @@ export function SummaryScreen() {
   const { key, isReady } = useEncryption()
   const [state, setState] = useState<SummaryState>('loading')
   const [event, setEvent] = useState<EventData | null>(null)
+  const [baseEvent, setBaseEvent] = useState<EventData | null>(null)
+  const [material, setMaterial] = useState<OwnWordsMaterial | null>(null)
+  const [refusal, setRefusal] = useState<NarrativeUngroundedDetail | null>(null)
+  const [isOwnWords, setIsOwnWords] = useState(false)
+  const [attachingOwnWords, setAttachingOwnWords] = useState(false)
   const [error, setError] = useState<string>('')
   const { play, isPlaying } = useAudioPlayer()
 
@@ -65,8 +97,29 @@ export function SummaryScreen() {
         }
       }
 
+      const mainTranscripts = decryptedRecordings
+        .filter((r) => r.recording_type === 'initial_story')
+        .map((r) => r.transcript)
+        .filter((text): text is string => !!text)
+
+      setBaseEvent(eventData)
+      setMaterial({
+        transcripts: mainTranscripts.length > 0 ? mainTranscripts : transcripts,
+        questionsAndAnswers,
+      })
+
       // Call complete with plaintext
-      const completedEvent = await completeEvent(eventId, transcripts, questionsAndAnswers)
+      let completedEvent
+      try {
+        completedEvent = await completeEvent(eventId, transcripts, questionsAndAnswers)
+      } catch (completionError) {
+        if (completionError instanceof NarrativeUngroundedError) {
+          setRefusal(completionError.detail)
+          setState('refused')
+          return
+        }
+        throw completionError
+      }
 
       // Attach the encrypted Narrative exactly once; this marks the Story Complete.
       const encryptedTitle = await encrypt(completedEvent.title, key)
@@ -123,12 +176,101 @@ export function SummaryScreen() {
     navigate('/')
   }
 
+  const handleLeaveAsDraft = () => {
+    navigate('/')
+  }
+
+  const handleEndWithOwnWords = async () => {
+    if (!eventId || !key || !material || !refusal || !baseEvent) return
+
+    const title =
+      refusal.suggested_title.trim() || t('summary.ownWordsFallbackTitle')
+    const narrative = assembleOwnWords(material)
+
+    try {
+      setAttachingOwnWords(true)
+      setError('')
+      const encryptedTitle = await encrypt(title, key)
+      const encryptedNarrative = await encrypt(narrative, key)
+      await attachNarrative(eventId, {
+        title: encryptedTitle,
+        summary: encryptedNarrative,
+        time_anchor_date: refusal.suggested_time_anchor,
+      })
+
+      markOwnWords(eventId)
+      setEvent({
+        ...baseEvent,
+        title,
+        summary: narrative,
+        status: 'complete',
+      })
+      setIsOwnWords(true)
+      setRefusal(null)
+      setState('ready')
+    } catch (err) {
+      setError(extractErrorMessage(err, t('summary.refused.assemblyError')))
+      setState('refused')
+    } finally {
+      setAttachingOwnWords(false)
+    }
+  }
+
   if (state === 'loading') {
     return <LoadingScreen message={t('summary.loading')} />
   }
 
   if (state === 'error') {
     return <ErrorFallback message={error} onRetry={loadEvent} />
+  }
+
+  if (state === 'refused' && refusal) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <TopBar title={t('summary.refused.title')} />
+        <div className="max-w-2xl mx-auto p-4">
+          <div
+            className="bg-white rounded-xl shadow-sm p-6 mb-6"
+            role="alert"
+            aria-live="assertive"
+          >
+            <h1 className="text-2xl font-semibold text-gray-800 mb-4">
+              {t('summary.refused.heading')}
+            </h1>
+            <p className="text-lg text-gray-700 leading-relaxed">
+              {t('summary.refused.message')}
+            </p>
+          </div>
+
+          {error && (
+            <p className="text-red-600 text-lg text-center mb-4" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={handleEndWithOwnWords}
+              disabled={attachingOwnWords}
+              className="w-full py-4 min-h-12 bg-green-600 text-white text-lg rounded-xl font-medium hover:bg-green-700 disabled:opacity-50"
+            >
+              {attachingOwnWords
+                ? t('summary.refused.assembling')
+                : t('summary.refused.endWithOwnWords')}
+            </button>
+            <button
+              type="button"
+              onClick={handleLeaveAsDraft}
+              disabled={attachingOwnWords}
+              className="w-full py-4 min-h-12 bg-gray-200 text-gray-800 text-lg rounded-xl font-medium hover:bg-gray-300 disabled:opacity-50"
+            >
+              {t('summary.refused.leaveAsDraft')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -139,6 +281,11 @@ export function SummaryScreen() {
           <h2 className="text-lg font-semibold text-gray-700 mb-3">
             {t('summary.yourStory')}
           </h2>
+          {isOwnWords && (
+            <p className="text-lg font-medium text-green-700 mb-3">
+              {t('summary.ownWordsBadge')}
+            </p>
+          )}
           <div className="prose prose-lg max-w-none">
             <p className="text-gray-700 text-lg leading-relaxed whitespace-pre-wrap">
               {event?.summary}
