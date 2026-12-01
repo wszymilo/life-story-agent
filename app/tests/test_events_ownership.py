@@ -52,9 +52,11 @@ async def ctx():
     recording_repo.fetch_by_id = AsyncMock(return_value=None)
     recording_repo.fetch_urls_by_event = AsyncMock(return_value=[])
     recording_repo.fetch_by_event = AsyncMock(return_value=[])
+    recording_repo.fetch_url = AsyncMock(return_value=None)
     evaluation_repo.delete_for_event = AsyncMock()
     event_repo.delete = AsyncMock()
     event_repo.update = AsyncMock()
+    event_repo.attach_narrative = AsyncMock()
 
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(id="user-1", email="u@x.com")
     app.dependency_overrides[get_event_repo] = lambda: event_repo
@@ -70,6 +72,12 @@ async def ctx():
 
 
 class TestOwnership404:
+    async def test_get_event_404_when_not_owned(self, ctx):
+        client, (event_repo, recording_repo, *_rest) = ctx
+        resp = await client.get(f"/api/events/{uuid.uuid4()}")
+        assert resp.status_code == 404
+        recording_repo.fetch_by_event.assert_not_called()
+
     async def test_delete_event_404_when_not_owned(self, ctx):
         client, (event_repo, *_rest) = ctx
         resp = await client.delete(f"/api/events/{uuid.uuid4()}")
@@ -96,6 +104,33 @@ class TestOwnership404:
         )
         assert resp.status_code == 404
         recording_repo.insert.assert_not_called()
+
+    async def test_stream_audio_404_when_event_not_owned(self, ctx):
+        client, (_event_repo, recording_repo, *_rest) = ctx
+        resp = await client.get(
+            f"/api/events/{uuid.uuid4()}/recordings/{uuid.uuid4()}/audio"
+        )
+        assert resp.status_code == 404
+        recording_repo.fetch_url.assert_not_called()
+
+    async def test_stream_audio_404_when_recording_not_owned(self, ctx):
+        client, (event_repo, recording_repo, *_rest) = ctx
+        event = make_event()
+        event_repo.fetch_by_id = AsyncMock(return_value=event)
+        recording_repo.fetch_url = AsyncMock(return_value=None)
+        resp = await client.get(
+            f"/api/events/{event['id']}/recordings/{uuid.uuid4()}/audio"
+        )
+        assert resp.status_code == 404
+
+    async def test_attach_narrative_404_when_not_owned(self, ctx):
+        client, (event_repo, *_rest) = ctx
+        resp = await client.post(
+            f"/api/events/{uuid.uuid4()}/narrative",
+            json={"title": "Title", "summary": "Narrative"},
+        )
+        assert resp.status_code == 404
+        event_repo.attach_narrative.assert_not_called()
 
     async def test_retry_transcribe_404_when_recording_event_not_owned(self, ctx):
         client, (event_repo, recording_repo, *_rest) = ctx
