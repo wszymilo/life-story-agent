@@ -78,4 +78,27 @@ describe('crypto utilities', () => {
     const result = await decrypt(metaTitle, key)
     expect(result).toBe(metaTitle)
   })
+
+  it('encrypts before attach so the ciphertext carries no plaintext', async () => {
+    const key = await generateKey()
+    const plaintext = 'Moje wspomnienia z Warszawy w 1944 roku'
+
+    const ciphertext = await encrypt(plaintext, key)
+
+    expect(ciphertext).not.toContain(plaintext)
+    expect(ciphertext).not.toBe(plaintext)
+    expect(await decrypt(ciphertext, key)).toBe(plaintext)
+  })
+
+  it('does not reveal plaintext when decrypting with a different key', async () => {
+    const encryptionKey = await generateKey()
+    const wrongKey = await generateKey()
+    const plaintext = 'Tajne wspomnienia'
+
+    const ciphertext = await encrypt(plaintext, encryptionKey)
+    const result = await decrypt(ciphertext, wrongKey)
+
+    expect(result).not.toBe(plaintext)
+    expect(result).toBe(ciphertext)
+  })
 })
