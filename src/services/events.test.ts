@@ -219,21 +219,17 @@ describe('events service', () => {
   })
 
   describe('retryTranscribe', () => {
-    it('retries transcription successfully', async () => {
-      const mockRecording: AudioRecording = {
-        id: 'rec-1',
+    it('returns the plaintext transcript response', async () => {
+      const mockResponse = {
+        recording_id: 'rec-1',
         event_id: 'evt-1',
-        sequence_order: 1,
-        audio_url: 'https://example.com/audio.webm',
         transcript: 'Transcribed text',
-        recording_type: 'initial_story',
-        duration_seconds: 60,
-        created_at: new Date().toISOString(),
       }
-      mockFetch.mockResolvedValueOnce(createFetchMock({ json: () => Promise.resolve(mockRecording) }))
+      mockFetch.mockResolvedValueOnce(createFetchMock({ json: () => Promise.resolve(mockResponse) }))
 
       const result = await retryTranscribe('rec-1')
 
+      expect(result).toEqual(mockResponse)
       expect(result.transcript).toBe('Transcribed text')
     })
 

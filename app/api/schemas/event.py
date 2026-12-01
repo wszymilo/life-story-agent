@@ -82,6 +82,14 @@ class EventWithRecordingsResponse(EventResponse):
     recordings: list[AudioRecordingResponse] = []
 
 
+class RetryTranscriptionResponse(BaseModel):
+    """Plaintext transcript returned to the browser for client-side encryption."""
+
+    recording_id: uuid.UUID
+    event_id: uuid.UUID
+    transcript: str
+
+
 class MetaGenerateRequest(BaseModel):
     sources: list[dict[str, object]]
 

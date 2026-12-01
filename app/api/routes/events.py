@@ -20,6 +20,7 @@ from api.schemas.event import (
     EventWithRecordingsResponse,
     MetaGenerateRequest,
     NarrativeAttachRequest,
+    RetryTranscriptionResponse,
     TranscriptUpdateRequest,
 )
 from api.utils import (
@@ -300,7 +301,8 @@ async def add_recording(
 
 
 @router.post(
-    "/recordings/{recording_id}/transcribe", response_model=AudioRecordingResponse
+    "/recordings/{recording_id}/transcribe",
+    response_model=RetryTranscriptionResponse,
 )
 async def retry_transcribe(
     request: Request,
@@ -342,9 +344,11 @@ async def retry_transcribe(
             detail=f"Transcription failed: {str(e)}",
         )
 
-    await recording_repo.update_transcript(str(recording_id), transcript)
-    updated = await recording_repo.fetch_by_id(str(recording_id))
-    return updated
+    return {
+        "recording_id": recording["id"],
+        "event_id": recording["event_id"],
+        "transcript": transcript,
+    }
 
 
 @router.put("/recordings/{recording_id}/transcript", response_model=AudioRecordingResponse)
