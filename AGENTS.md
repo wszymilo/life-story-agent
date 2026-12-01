@@ -1,121 +1,140 @@
-# Life Story Preservation Agent - Agent Instructions
+# Life Story Preservation Agent
 
-## Project Context
-- **Primary user**: 80-year-old mother, Polish-speaking only, mobile-first (Android PWA)
-- **Language**: Polish (MVP), English (bootcamp demo)
+An AI oral historian that helps an elderly, Polish-speaking Storyteller capture life
+memories by voice. The primary user is the author's 80-year-old mother on an Android
+phone. The product is a PWA with a FastAPI backend.
 
-## Key User Experience Requirements
-- Large text (min 18px), large buttons (min 48x48px touch targets)
-- Voice-primary interaction with obvious record button
-- Handle "I don't remember/know" gracefully
-- Max 2-3 taps to any function
-- Warm, patient, empathetic responses (Catholic user - sensitive to faith topics)
+## Non-negotiables
 
-## Tech Stack
-- **Frontend**: React 18 PWA, Tailwind CSS (custom components), React Context + local state, MediaRecorder API
-- **Backend**: Python 3.12, FastAPI, OpenAI Python SDK, asyncpg + PostgreSQL 15 (VPS), local filesystem storage, Firebase Auth (firebase-admin)
-- **AI**: OpenAI GPT-4o-mini (LLM), Whisper (STT), GPT-4o-mini-tts (TTS)
+- Accessibility drives the UI: minimum 18px text, 48x48px touch targets, voice-first
+  interaction, an obvious record button, and at most 2-3 taps to any function.
+- Polish is first-class. The target user reads Polish only. UI copy lives in
+  `src/i18n/locales/pl.json` and `en.json`; Polish is the fallback.
+- Be warm, patient, and empathetic. Faith topics are sensitive; never mock or rush them.
+- Client-side encryption: persisted Storyteller text is ciphertext at rest. Plaintext may
+  transit the backend for AI work but is never persisted and never written to durable
+  logs or traces.
+- Narratives are grounded by the Generator-Reviewer pattern. No fabricated detail reaches
+  a family legacy.
+- Every API route requires authentication except `/auth/*`.
 
-## Domain Concepts
-Canonical vocabulary lives in `GLOSSARY.md`. Key terms:
-- **Storyteller**: The person who owns and tells Stories.
-- **Story**: A single entry on the timeline; either a **Captured Story** (told directly) or a **Meta-story** (composed from 2+ Source Stories). Once Complete, it has a Title and a Narrative.
-- **Narrative**: The AI-generated, read-only written telling of a Story.
-- **Follow-up Question**: AI-generated question to deepen a Captured Story.
-- **Timeline**: A Storyteller's Stories ordered by Time Anchor.
-- **Export**: An action producing a shareable document from Complete Stories (not tracked).
+## Read first
 
-Note: **Session** is not a domain concept; it is the transient capture flow.
+- `GLOSSARY.md`: canonical domain vocabulary.
+- `docs/adr/`: settled architectural decisions.
+- `docs/system-design.md`: architecture, data flow, and API contracts.
+- `docs/CODING_STANDARDS.md`: standards enforced by `/code-review`.
+- `docs/agents/workflow.md`: `/implement-spec` overlay and review gate.
+- `app/AGENTS.md`: backend layout and conventions.
+- `src/AGENTS.md`: frontend layout and conventions.
 
-## Important Constraints
-- Generator-Reviewer pattern for grounded summaries (no hallucination)
-- All API routes require auth except `/auth/*`
-- PWA must work on Android Chrome
-- Audio format: webm via MediaRecorder API
+## Domain in one minute
 
-## Dev Commands
-- Backend: `cd app && uv run uvicorn main:app --reload`
-- Frontend: `npm run dev` (Vite)
-- Backend tests: `cd app && uv run pytest`
-- Frontend tests: `npm test` (vitest) or `npm run test:run`
-- Lint/Typecheck: Run per-stack (check package.json / pyproject.toml)
+A **Storyteller** owns **Stories** on a **Timeline**. A **Story** is either a **Captured Story**
+told directly or a **Meta-story** composed from two or more **Source Stories**.
+A **Narrative** is the derived, read-only telling. **Session** and **Interview** are not
+domain concepts; they name the transient capture flow.
 
-## Running Locally for Manual Testing
+Use glossary terms in docs, UI, tests, and issue titles. Code identifiers may keep the
+legacy names listed in `docs/system-design.md`.
 
-### Start Backend (Terminal 1)
+## Commands
+
+Backend, from `app/`:
+
 ```bash
-cd app && uv run uvicorn main:app --reload
+uv sync
+uv run uvicorn main:app --reload
+uv run ruff check .
+uv run mypy main.py --ignore-missing-imports --no-error-summary
+uv run pytest
 ```
-- Runs on: http://localhost:8000
-- Health check: http://localhost:8000/health
 
-### Start Frontend (Terminal 2)
+Frontend, from the repo root:
+
 ```bash
 npm run dev
+npm run lint
+npm run typecheck
+npm run test:run
+npm run build
 ```
-- Runs on: http://localhost:5173
-- Auto-proxies `/api/*` → http://localhost:8000
 
-### Testing Flow
-1. Open http://localhost:5173
-2. Enter email on login screen → "Send Magic Link"
-3. Check email for magic link → click it
-4. Redirects to Timeline (protected route)
+Full local CI:
 
-## Testing Requirements
-- ALL new features must include tests
-- Backend: pytest for API routes and services
-- Frontend: Vitest + React Testing Library for components/hooks
-- Run tests after implementation
+```bash
+./scripts/ci-local.sh
+```
 
-## Git Operations - IMPORTANT
-- **DO NOT automatically commit and push changes**
-- Always ask the user before committing: "Ready to commit - shall I proceed?"
-- Wait for explicit confirmation before running git push
-- Exception: Only if user explicitly asks to commit/push
+Manual local run: backend at `http://localhost:8000` with health at `/health`; frontend
+at `http://localhost:5173` with `/api/*` proxied to the backend.
 
-## Important Notes
-- Python imports require running from app/ directory (e.g., `cd app && uv run uvicorn main:app`)
-- The project uses self-hosted PostgreSQL 15 (asyncpg) for data and a local filesystem volume for audio storage
-- The project uses Firebase for Auth
-- Use local `.env` for credentials (never commit to git)
-- **Always check whether the API you are going to use is up-to-date (year: 2026) and in line with installed versions of libraries. SDKs and APIs evolve; verify the installed version matches the documentation and examples you are following.**
+## Work
 
-## Critical Files
-- `app/` - FastAPI backend (routes, schemas, services, repositories)
-- `src/` - React frontend (screens, components, hooks)
-- `deploy/backend/init.sql` - database schema
+Work arrives as GitHub issues. Use `gh` per `docs/agents/issue-tracker.md`. The frontier
+is a `ready-for-agent` ticket whose blockers are closed.
 
-## What Makes This Project Unique
-1. Target user is elderly - accessibility drives UI decisions
-2. Polish language first-class support
-3. Generator-Reviewer pattern for factual grounding
-4. Contextual enrichment (planned): Wikipedia historical facts for story timeframe (world + Poland)
+Use `/implement-spec` for spec-driven work. Tickets form a task graph; independent tickets
+may run in parallel, each in its own worktree and branch. Every change ships with tests.
 
-## Design Documentation
-- `docs/system-design.md` - design document for the application - keep it up-to-date as new features are added
+### Worktree configuration
 
-When implementing:
-- Use `app/`/`src/` directory structure per this file (not `backend/`/`frontend/`)
-- Use GPT-4o-mini as LLM
-- Reference `docs/system-design.md` for service patterns and API contracts, but adapt to your decisions
+Use `/home/wszymilo/code/PY/.worktrees` as the root location for creating git worktrees.
+Worktree directory name follows `wt-<unique slug>` format.
 
-## Coding Conventions
-- Explain each change in the code
-- Use DRY, KISS and SOLID principles while coding.
-- Make sure the code is tested
-- If unsure - **ASK**
+### Review gate
+
+The orchestrator runs the review. Before a ticket merges to the integration branch:
+
+1. Merge the current integration branch tip into the ticket branch and resolve conflicts.
+2. Run `/code-review <base>`, where base is the ticket's integration base SHA. The review
+   covers Standards and Spec.
+3. Fix every documented-standard breach and every spec gap. Record the reviewed SHA.
+4. Run `/code-review <reviewed-sha>` on the remediation diff. Repeat until clean.
+5. Merge only with a clean review record.
+
+The final integration review still runs after all tickets. See
+`docs/agents/workflow.md` for the review-record template and stop rule.
+
+## Git
+
+- Use Conventional Commits.
+- Work on feature branches. Never push to `main`.
+- Do not commit or push without explicit confirmation. Ask: "Ready to commit, shall I
+  proceed?"
+- Never commit secrets, `.env`, credentials, or generated data.
+
+## Boundaries
+
+- `app/`: FastAPI backend, services, repositories, backend tests.
+- `src/`: React PWA, screens, components, hooks, frontend tests.
+- `deploy/`: Docker, database schema, deployment.
+- `docs/`: design, ADRs, agent docs, standards.
+- `scripts/`: local CI and dead-code checks.
+
+## Documentation upkeep
+
+Keep `docs/system-design.md` current when behaviour or contracts change. Keep
+`GLOSSARY.md` current when domain language changes.
+
+## Dependencies
+
+APIs and SDKs evolve. Before using a library API, check that the installed version matches
+the documentation and examples you follow. Prefer current docs over memory.
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues and specs live as GitHub issues on `wszymilo/life-story-agent` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live as GitHub issues on `wszymilo/life-story-agent` via the `gh` CLI.
+See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Five canonical triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+Five canonical triage roles, each label string equal to its name. See
+`docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` plus `docs/adr/` at the repo root. See
+`docs/agents/domain.md`.
