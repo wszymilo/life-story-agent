@@ -182,19 +182,24 @@ export function TimelineScreen() {
       clearSelection()
       navigate(`/event/${newEvent.id}`)
     } catch (err) {
+      let cleanupError = ''
       if (createdEventId) {
         try {
           await deleteEvent(createdEventId)
-        } catch {
-          // Best effort: the draft is transient, the Source Stories remain.
+        } catch (deleteError) {
+          cleanupError = extractErrorMessage(deleteError, t('timeline.combineError'))
         }
       }
       if (err instanceof NarrativeUngroundedError) {
         setRefusal(err.detail)
         setRefusalSources(decryptedSources)
-        setRefusalError('')
+        setRefusalError(cleanupError)
       } else {
-        alert(extractErrorMessage(err, t('timeline.combineError') || 'Failed to generate meta-story'))
+        const message = extractErrorMessage(
+          err,
+          t('timeline.combineError') || 'Failed to generate meta-story'
+        )
+        alert(cleanupError ? `${message} ${cleanupError}` : message)
       }
     } finally {
       setGenerating(false)
@@ -243,14 +248,19 @@ export function TimelineScreen() {
       clearSelection()
       navigate(`/event/${newEvent.id}`)
     } catch (err) {
+      let cleanupError = ''
       if (createdEventId) {
         try {
           await deleteEvent(createdEventId)
-        } catch {
-          // Best effort: the draft is transient, the Source Stories remain.
+        } catch (deleteError) {
+          cleanupError = extractErrorMessage(
+            deleteError,
+            t('timeline.refused.assemblyError')
+          )
         }
       }
-      setRefusalError(extractErrorMessage(err, t('timeline.refused.assemblyError')))
+      const message = extractErrorMessage(err, t('timeline.refused.assemblyError'))
+      setRefusalError(cleanupError ? `${message} ${cleanupError}` : message)
     } finally {
       setGenerating(false)
     }
