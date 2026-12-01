@@ -17,9 +17,8 @@ GLOSSARY = REPO_ROOT / "GLOSSARY.md"
 
 FORBIDDEN_CLAIMS = [
     (
-        "service-worker registration",
-        r"serviceWorker\.register|registers? (?:a )?service worker|"
-        r"installs? (?:a )?service worker|uses? (?:a )?service worker",
+        "service-worker claim",
+        r"serviceWorker|service[-\s]?worker",
     ),
     ("offline shell", r"offline (?:app )?shell"),
     (
@@ -207,6 +206,8 @@ def test_glossary_does_not_treat_dance_flow_as_domain_term() -> None:
     "snippet",
     [
         "The app registers a service worker for faster loads.",
+        "The app ships a service worker.",
+        "The build bundles service-worker.js.",
         "An offline shell keeps the app usable without a network.",
         "We cache every response for offline use.",
         "The backend never sees plaintext.",
@@ -221,6 +222,7 @@ def test_forbidden_detector_flags_claims(snippet: str) -> None:
     "snippet",
     [
         "There is no service worker and no offline cache.",
+        "The app does not register a service worker.",
         "We reject a network-only service worker.",
         "The guarantee is at rest, not end-to-end encryption.",
         "Offline caching is not supported.",

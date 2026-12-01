@@ -260,7 +260,7 @@ export function EventDetailScreen() {
                   <button
                     type="button"
                     onClick={() => navigate(`/event/${source.id}`)}
-                    className="w-full text-left py-3 min-h-12 text-base text-blue-700 underline"
+                    className="w-full text-left py-3 min-h-12 text-lg text-blue-700 underline"
                   >
                     {source.title}
                   </button>

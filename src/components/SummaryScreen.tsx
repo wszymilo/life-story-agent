@@ -111,7 +111,7 @@ export function SummaryScreen() {
       // Call complete with plaintext
       let completedEvent
       try {
-        completedEvent = await completeEvent(eventId, transcripts, questionsAndAnswers)
+        completedEvent = await completeEvent(eventId, mainTranscripts, questionsAndAnswers)
       } catch (completionError) {
         if (completionError instanceof NarrativeUngroundedError) {
           setRefusal(completionError.detail)
