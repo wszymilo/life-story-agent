@@ -117,6 +117,7 @@ export function TimelineScreen() {
 
     setGenerating(true)
     let decryptedSources: DecryptedSource[] = []
+    let createdEventId: string | null = null
     try {
       // 1. Fetch and decrypt selected events
       const eventIds = Array.from(selectedIds)
@@ -132,7 +133,7 @@ export function TimelineScreen() {
           )
           return {
             id,
-            title: decryptedTitle || 'Untitled Memory',
+            title: decryptedTitle || t('common.untitledMemory'),
             summary: decryptedSummary || '',
             date: event.time_anchor_date || event.time_anchor || event.created_at?.slice(0, 10) || '',
             timeAnchorLabel: event.time_anchor || event.time_anchor_date || '',
@@ -161,6 +162,7 @@ export function TimelineScreen() {
         title: encryptedTitle,
         time_anchor_date: today,
       })
+      createdEventId = newEvent.id
 
       // 5. Attach the encrypted Narrative and provenance exactly once.
       await attachNarrative(newEvent.id, {
@@ -180,6 +182,13 @@ export function TimelineScreen() {
       clearSelection()
       navigate(`/event/${newEvent.id}`)
     } catch (err) {
+      if (createdEventId) {
+        try {
+          await deleteEvent(createdEventId)
+        } catch {
+          // Best effort: the draft is transient, the Source Stories remain.
+        }
+      }
       if (err instanceof NarrativeUngroundedError) {
         setRefusal(err.detail)
         setRefusalSources(decryptedSources)
@@ -210,15 +219,14 @@ export function TimelineScreen() {
       )
       const narrative = composeOwnWordsNarrative(ordered)
       const title = refusal.suggested_title.trim() || t('timeline.refused.fallbackTitle')
-      const timeAnchor =
-        refusal.suggested_time_anchor || new Date().toISOString().split('T')[0]
+      const timeAnchor = refusal.suggested_time_anchor
 
       const encryptedTitle = await encrypt(title, key)
       const encryptedNarrative = await encrypt(narrative, key)
 
       const newEvent = await createEvent({
         title: encryptedTitle,
-        time_anchor_date: timeAnchor,
+        ...(timeAnchor ? { time_anchor_date: timeAnchor } : {}),
       })
       createdEventId = newEvent.id
 

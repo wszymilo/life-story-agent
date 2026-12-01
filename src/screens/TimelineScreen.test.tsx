@@ -77,7 +77,9 @@ function makeEvent(overrides: Partial<EventData> = {}): EventData {
   }
 }
 
-function refusal(): NarrativeUngroundedError {
+function refusal(
+  overrides: Partial<NarrativeUngroundedDetail> = {}
+): NarrativeUngroundedError {
   const detail: NarrativeUngroundedDetail = {
     code: 'narrative_ungrounded',
     attempts: 3,
@@ -86,6 +88,7 @@ function refusal(): NarrativeUngroundedError {
     reason: 'grounding_failed',
     suggested_title: 'Alpha and Beta',
     suggested_time_anchor: '1948-01-01',
+    ...overrides,
   }
   return new NarrativeUngroundedError(detail)
 }
@@ -219,5 +222,49 @@ describe('TimelineScreen refused Meta-story', () => {
       expect(mockDeleteEvent).toHaveBeenCalledWith('new-story')
     })
     expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('uses an unknown Time Anchor when the refusal has no suggested date', async () => {
+    mockGenerateMetaStory.mockRejectedValueOnce(
+      refusal({ suggested_time_anchor: null })
+    )
+    mockCreateEvent.mockResolvedValueOnce(makeEvent({ id: 'new-story' }))
+    mockAttachNarrative.mockResolvedValueOnce(makeEvent({ id: 'new-story' }))
+
+    render(<TimelineScreen />)
+    await selectAndCombine()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /end with my own words/i })
+    )
+
+    await waitFor(() => {
+      expect(mockCreateEvent).toHaveBeenCalled()
+    })
+    expect(mockCreateEvent).toHaveBeenCalledWith({ title: 'enc:Alpha and Beta' })
+    expect(mockAttachNarrative).toHaveBeenCalledWith(
+      'new-story',
+      expect.objectContaining({ time_anchor_date: null })
+    )
+  })
+
+  it('deletes the transient Draft when a generated Meta-story attach fails', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    mockGenerateMetaStory.mockResolvedValueOnce({
+      title: 'Combined',
+      summary: 'Combined narrative.',
+    })
+    mockCreateEvent.mockResolvedValueOnce(makeEvent({ id: 'new-story' }))
+    mockAttachNarrative.mockRejectedValueOnce(new Error('attach failed'))
+    mockDeleteEvent.mockResolvedValue(undefined)
+
+    render(<TimelineScreen />)
+    await selectAndCombine()
+
+    await waitFor(() => {
+      expect(mockDeleteEvent).toHaveBeenCalledWith('new-story')
+    })
+    expect(mockNavigate).not.toHaveBeenCalled()
+    alertSpy.mockRestore()
   })
 })
