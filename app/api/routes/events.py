@@ -19,6 +19,7 @@ from api.schemas.event import (
     EventUpdate,
     EventWithRecordingsResponse,
     MetaGenerateRequest,
+    NarrativeAttachRequest,
     TranscriptUpdateRequest,
 )
 from api.utils import (
@@ -123,6 +124,41 @@ async def update_event(
     await event_repo.update(str(event_id), update_data)
     event_data = await event_repo.fetch_by_id(str(event_id), str(current_user.id))
     return event_data
+
+
+@router.post("/{event_id}/narrative", response_model=EventResponse)
+async def attach_narrative(
+    request: Request,
+    event_id: uuid.UUID,
+    body: NarrativeAttachRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    event_repo: EventRepository = Depends(get_event_repo),
+):
+    """Attach an encrypted Narrative to an owned Draft Story exactly once."""
+    updated = await event_repo.attach_narrative(
+        str(event_id),
+        str(current_user.id),
+        {
+            "title": body.title,
+            "summary": body.summary,
+            "time_anchor": body.time_anchor,
+            "time_anchor_date": body.time_anchor_date,
+            "source_event_ids": [
+                str(source_id) for source_id in body.source_event_ids or []
+            ],
+        },
+    )
+    if updated is None:
+        existing = await event_repo.fetch_by_id(str(event_id), str(current_user.id))
+        if existing is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
+            )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Event already has a narrative",
+        )
+    return updated
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
