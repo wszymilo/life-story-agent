@@ -151,7 +151,8 @@
     "loadError": "Nie udało się załadować wydarzenia",
     "notFound": "Nie znaleziono wydarzenia",
     "playError": "Nie udało się odtworzyć nagrania",
-    "backToTimeline": "Wróć do osi czasu"
+    "backToTimeline": "Wróć do osi czasu",
+    "sourceStoriesTitle": "Historie źródłowe"
   },
   "dashboard": {
     "title": "Panel ewaluacji",

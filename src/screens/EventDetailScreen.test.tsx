@@ -118,6 +118,47 @@ describe('EventDetailScreen', () => {
     )
   })
 
+  it('shows Source Stories separately from the Narrative', async () => {
+    mockGetEvent.mockImplementation((id: string) => {
+      if (id === 'evt-1') {
+        return Promise.resolve({
+          id: 'evt-1',
+          title: 'enc:Combined Story',
+          status: 'complete',
+          time_anchor: null,
+          time_anchor_date: null,
+          place: null,
+          summary: 'enc:The combined tale.',
+          source_event_ids: ['src-1', 'src-2'],
+          recordings: [],
+          created_at: new Date().toISOString(),
+        })
+      }
+      const titles: Record<string, string> = {
+        'src-1': 'enc:First Memory',
+        'src-2': 'enc:Second Memory',
+      }
+      return Promise.resolve({
+        id,
+        title: titles[id],
+        status: 'complete',
+        summary: null,
+        recordings: [],
+        created_at: new Date().toISOString(),
+      })
+    })
+
+    render(<EventDetailScreen />)
+
+    await screen.findByText('Combined Story')
+    expect(await screen.findByText('Source Stories')).toBeInTheDocument()
+    expect(screen.getByText('First Memory')).toBeInTheDocument()
+    expect(screen.getByText('Second Memory')).toBeInTheDocument()
+
+    const narrative = screen.getByText('The combined tale.')
+    expect(narrative.textContent).not.toContain('First Memory')
+  })
+
   it('shows recordings section when recordings exist', async () => {
     mockGetEvent.mockResolvedValueOnce({
       id: 'evt-1',

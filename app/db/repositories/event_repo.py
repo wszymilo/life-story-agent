@@ -16,6 +16,24 @@ class EventRepository:
             )
             return dict(row) if row else None
 
+    async def fetch_by_ids(
+        self, event_ids: list[str], user_id: str
+    ) -> list[dict[str, Any]]:
+        """Fetch Stories by id, scoped to their owner.
+
+        Returns only rows owned by user_id; missing and foreign ids are simply
+        absent from the result.
+        """
+        if not event_ids:
+            return []
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT * FROM events WHERE id = ANY($1::uuid[]) AND user_id = $2",
+                event_ids,
+                user_id,
+            )
+            return [dict(row) for row in rows]
+
     async def fetch_all_by_user(self, user_id: str) -> list[dict[str, Any]]:
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(

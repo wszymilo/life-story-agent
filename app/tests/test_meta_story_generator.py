@@ -1,9 +1,49 @@
 """Tests for meta story generator service."""
 
+from types import SimpleNamespace
 
 import pytest
 
+from services import meta_story_generator
 from tests.fakes.fake_llm import FakeLLMService
+
+
+class FakeCompletion:
+    def __init__(self, content: str):
+        self.choices = [SimpleNamespace(message=SimpleNamespace(content=content))]
+
+
+class FakeMetaClient:
+    """Deterministic OpenAI client that returns prose for every call."""
+
+    def __init__(self, prose: str):
+        self._prose = prose
+        self.chat = SimpleNamespace(
+            completions=SimpleNamespace(create=self._create)
+        )
+
+    async def _create(self, **kwargs):
+        return FakeCompletion(self._prose)
+
+
+class TestMetaStoryProse:
+    @pytest.mark.asyncio
+    async def test_prose_contains_no_sources_block(self, monkeypatch):
+        client = FakeMetaClient("A seamless life narrative.")
+        monkeypatch.setattr(
+            meta_story_generator, "AsyncOpenAI", lambda api_key: client
+        )
+
+        result = await meta_story_generator.generate_meta_story(
+            sources=[
+                {"title": "Warsaw", "summary": "Childhood", "date": "1950", "transcripts": []},
+                {"title": "Krakow", "summary": "Youth", "date": "1970", "transcripts": []},
+            ],
+        )
+
+        assert result["summary"] == "A seamless life narrative."
+        assert "## Sources" not in result["summary"]
+        assert "Warsaw" not in result["summary"]
 
 
 class TestMetaStoryGenerator:
@@ -107,12 +147,3 @@ class TestMetaStoryGeneratorWithFakeLLM:
         for event in events:
             response = fake_llm.complete(f"Tell me about {event}")
             assert event in response.content.lower()
-            pass
-
-    @pytest.mark.asyncio
-    async def test_includes_sources_section(self):
-        """Test that sources section is added to summary."""
-        from services.meta_story_generator import generate_meta_story
-
-        # Test that function exists and is callable
-        assert callable(generate_meta_story)

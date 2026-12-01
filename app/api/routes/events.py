@@ -33,6 +33,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Re
 from fastapi.responses import Response
 from services.event_completion import complete_event_session
 from services.meta_story_generator import generate_meta_story
+from services.meta_story_provenance import (
+    InvalidSourceStoryError,
+    SourceStoryNotOlderError,
+    validate_source_stories,
+)
 from services.recording_orchestrator import add_recording_to_event
 from services.transcription import transcribe_audio_url
 
@@ -135,6 +140,30 @@ async def attach_narrative(
     event_repo: EventRepository = Depends(get_event_repo),
 ):
     """Attach an encrypted Narrative to an owned Draft Story exactly once."""
+    event = await _require_event(event_repo, str(event_id), str(current_user.id))
+    if event["status"] != "draft" or event["summary"] is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Event already has a narrative",
+        )
+
+    source_ids = [str(source_id) for source_id in body.source_event_ids or []]
+    try:
+        await validate_source_stories(
+            event_repo,
+            source_ids=source_ids,
+            user_id=str(current_user.id),
+            meta_created_at=event["created_at"],
+        )
+    except InvalidSourceStoryError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    except SourceStoryNotOlderError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+
     updated = await event_repo.attach_narrative(
         str(event_id),
         str(current_user.id),
@@ -143,17 +172,10 @@ async def attach_narrative(
             "summary": body.summary,
             "time_anchor": body.time_anchor,
             "time_anchor_date": body.time_anchor_date,
-            "source_event_ids": [
-                str(source_id) for source_id in body.source_event_ids or []
-            ],
+            "source_event_ids": source_ids,
         },
     )
     if updated is None:
-        existing = await event_repo.fetch_by_id(str(event_id), str(current_user.id))
-        if existing is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
-            )
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Event already has a narrative",

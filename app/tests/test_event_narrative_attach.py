@@ -1,7 +1,7 @@
 """HTTP tests for the write-once Narrative attach and generic-update rejection."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -22,8 +22,8 @@ def make_event(**overrides):
         "status": "draft",
         "summary": None,
         "source_event_ids": [],
-        "created_at": "2024-01-01T00:00:00Z",
-        "updated_at": "2024-01-01T00:00:00Z",
+        "created_at": datetime(2024, 1, 1, tzinfo=timezone.utc),
+        "updated_at": datetime(2024, 1, 1, tzinfo=timezone.utc),
     }
     event.update(overrides)
     return event
@@ -40,6 +40,7 @@ async def ctx():
     evaluation_repo = MagicMock()
     event_repo.attach_narrative = AsyncMock(return_value=None)
     event_repo.fetch_by_id = AsyncMock(return_value=None)
+    event_repo.fetch_by_ids = AsyncMock(return_value=[])
     event_repo.update = AsyncMock()
     recording_repo.fetch_by_event = AsyncMock(return_value=[])
     evaluation_repo.delete_for_event = AsyncMock()
@@ -70,6 +71,17 @@ class TestAttachNarrative:
             summary="enc-narrative",
             status="complete",
             source_event_ids=[str(source_id)],
+        )
+        event_repo.fetch_by_id = AsyncMock(return_value=make_event(id=str(event_id)))
+        event_repo.fetch_by_ids = AsyncMock(
+            return_value=[
+                make_event(
+                    id=str(source_id),
+                    status="complete",
+                    summary="src",
+                    created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+                )
+            ]
         )
         event_repo.attach_narrative = AsyncMock(return_value=completed)
 
@@ -141,6 +153,123 @@ class TestAttachNarrative:
         assert resp.status_code == 404
         event_repo.fetch_by_id.assert_awaited_once()
         assert event_repo.fetch_by_id.call_args.args[1] == "user-1"
+
+
+class TestSourceEligibility:
+    def _prepare(self, event_repo, event_id, source_ids):
+        event_repo.fetch_by_id = AsyncMock(return_value=make_event(id=str(event_id)))
+        event_repo.fetch_by_ids = AsyncMock(return_value=source_ids)
+        event_repo.attach_narrative = AsyncMock(
+            return_value=make_event(id=str(event_id), status="complete")
+        )
+
+    async def _attach(self, client, event_id, source_ids):
+        return await client.post(
+            f"/api/events/{event_id}/narrative",
+            json={
+                "title": "enc-title",
+                "summary": "enc-narrative",
+                "source_event_ids": [str(source_id) for source_id in source_ids],
+            },
+        )
+
+    async def test_missing_source_is_client_error(self, ctx):
+        client, event_repo = ctx
+        event_id = uuid.uuid4()
+        self._prepare(event_repo, event_id, source_ids=[])
+
+        resp = await self._attach(client, event_id, [uuid.uuid4()])
+
+        assert resp.status_code == 400
+        event_repo.attach_narrative.assert_not_called()
+
+    async def test_foreign_source_does_not_leak_existence(self, ctx):
+        client, event_repo = ctx
+        event_id = uuid.uuid4()
+        owned_source = make_event(
+            id=str(uuid.uuid4()),
+            status="complete",
+            created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+        )
+        self._prepare(event_repo, event_id, source_ids=[owned_source])
+
+        resp = await self._attach(
+            client, event_id, [uuid.UUID(owned_source["id"]), uuid.uuid4()]
+        )
+
+        assert resp.status_code == 400
+        event_repo.attach_narrative.assert_not_called()
+
+    async def test_draft_source_is_client_error(self, ctx):
+        client, event_repo = ctx
+        event_id = uuid.uuid4()
+        draft_source = make_event(
+            id=str(uuid.uuid4()),
+            status="draft",
+            created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+        )
+        self._prepare(event_repo, event_id, source_ids=[draft_source])
+
+        resp = await self._attach(client, event_id, [uuid.UUID(draft_source["id"])])
+
+        assert resp.status_code == 400
+        event_repo.attach_narrative.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "source_created_at",
+        [
+            datetime(2024, 1, 1, tzinfo=timezone.utc),
+            datetime(2024, 6, 1, tzinfo=timezone.utc),
+        ],
+    )
+    async def test_source_not_strictly_older_is_unprocessable(
+        self, ctx, source_created_at
+    ):
+        client, event_repo = ctx
+        event_id = uuid.uuid4()
+        source = make_event(
+            id=str(uuid.uuid4()),
+            status="complete",
+            created_at=source_created_at,
+        )
+        self._prepare(event_repo, event_id, source_ids=[source])
+
+        resp = await self._attach(client, event_id, [uuid.UUID(source["id"])])
+
+        assert resp.status_code == 422
+        event_repo.attach_narrative.assert_not_called()
+
+    async def test_older_complete_source_is_accepted(self, ctx):
+        client, event_repo = ctx
+        event_id = uuid.uuid4()
+        source = make_event(
+            id=str(uuid.uuid4()),
+            status="complete",
+            created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+        )
+        self._prepare(event_repo, event_id, source_ids=[source])
+
+        resp = await self._attach(client, event_id, [uuid.UUID(source["id"])])
+
+        assert resp.status_code == 200
+        event_repo.attach_narrative.assert_awaited_once()
+
+    async def test_meta_story_can_be_a_source(self, ctx):
+        client, event_repo = ctx
+        event_id = uuid.uuid4()
+        source = make_event(
+            id=str(uuid.uuid4()),
+            status="complete",
+            summary="meta narrative",
+            source_event_ids=["older-1", "older-2"],
+            created_at=datetime(2023, 1, 1, tzinfo=timezone.utc),
+        )
+        self._prepare(event_repo, event_id, source_ids=[source])
+
+        resp = await self._attach(client, event_id, [uuid.UUID(source["id"])])
+
+        assert resp.status_code == 200
+        event_repo.attach_narrative.assert_awaited_once()
 
 
 class TestGenericUpdateRejectsNarrativeFields:

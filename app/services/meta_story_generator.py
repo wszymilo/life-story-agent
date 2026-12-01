@@ -144,25 +144,17 @@ title (max 100 chars) for this life story in {language}."""
     except Exception:
         title = "My Life Story"
 
-    source_section = "\n\n---\n\n## Sources\n"
-    for i, source in enumerate(sources):
-        source_title = source.get("title") or f"Story {i+1}"
-        source_date = source.get("date") or ""
-        source_section += f"{i+1}. {source_title} ({source_date})\n"
-
-    final_summary = summary + source_section
-
     duration_ms = (time.perf_counter() - start_time) * 1000
 
     logger.info(
         "meta_story_completed",
         duration_ms=round(duration_ms, 2),
         source_count=source_count,
-        summary_length=len(final_summary),
+        summary_length=len(summary),
         title=title[:50],
     )
 
     return {
         "title": title,
-        "summary": final_summary,
+        "summary": summary,
     }
