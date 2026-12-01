@@ -12,6 +12,21 @@ export interface CreateEventInput {
   place?: string
 }
 
+export interface UpdateEventInput {
+  title?: string
+  time_anchor?: string
+  time_anchor_date?: string
+  place?: string
+}
+
+export interface AttachNarrativeInput {
+  title: string
+  summary: string
+  time_anchor?: string | null
+  time_anchor_date?: string | null
+  source_event_ids?: string[]
+}
+
 export interface EventData {
   id: string
   user_id: string
@@ -51,9 +66,20 @@ export async function getEvent(eventId: string): Promise<EventData> {
   return fetchJson<EventData>(`/api/events/${eventId}`)
 }
 
-export async function updateEvent(eventId: string, data: Partial<EventData>): Promise<EventData> {
+export async function updateEvent(eventId: string, data: UpdateEventInput): Promise<EventData> {
   return fetchJson<EventData>(`/api/events/${eventId}`, {
     method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}
+
+export async function attachNarrative(
+  eventId: string,
+  data: AttachNarrativeInput
+): Promise<EventData> {
+  return fetchJson<EventData>(`/api/events/${eventId}/narrative`, {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })

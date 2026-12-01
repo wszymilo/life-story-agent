@@ -5,6 +5,7 @@ import { SummaryScreen } from './SummaryScreen'
 const mockCompleteEvent = vi.fn()
 const mockGetEvent = vi.fn()
 const mockUpdateEvent = vi.fn()
+const mockAttachNarrative = vi.fn()
 const mockGenerateTTS = vi.fn()
 const mockGetEventWithQuestions = vi.fn()
 const mockNavigate = vi.fn()
@@ -18,6 +19,7 @@ vi.mock('../services/events', () => ({
   completeEvent: (...args: unknown[]) => mockCompleteEvent(...args),
   getEvent: (...args: unknown[]) => mockGetEvent(...args),
   updateEvent: (...args: unknown[]) => mockUpdateEvent(...args),
+  attachNarrative: (...args: unknown[]) => mockAttachNarrative(...args),
 }))
 
 vi.mock('../services/interview', () => ({
@@ -40,6 +42,7 @@ describe('SummaryScreen', () => {
     mockNavigate.mockClear()
     mockGetEvent.mockResolvedValue({ id: 'evt-1', title: 'My Story', summary: null, status: 'recording', recordings: [], follow_up_questions: [] })
     mockGetEventWithQuestions.mockResolvedValue({ id: 'evt-1', title: 'My Story', summary: null, status: 'recording', recordings: [], follow_up_questions: [] })
+    mockAttachNarrative.mockResolvedValue({ id: 'evt-1', title: 'enc:My Story', summary: 'enc:Test', status: 'complete' })
   })
 
   it('shows loading state initially', async () => {
@@ -50,6 +53,53 @@ describe('SummaryScreen', () => {
     render(<SummaryScreen />)
 
     expect(screen.getByText('Generating your story summary...')).toBeInTheDocument()
+  })
+
+  it('attaches the narrative instead of updating the event', async () => {
+    mockCompleteEvent.mockResolvedValueOnce({
+      id: 'evt-1',
+      title: 'My Story',
+      summary: 'Narrative text',
+      status: 'complete',
+      time_anchor_date: null,
+    })
+
+    render(<SummaryScreen />)
+
+    await waitFor(
+      () => {
+        expect(mockAttachNarrative).toHaveBeenCalled()
+      },
+      { timeout: 2000 }
+    )
+    expect(mockUpdateEvent).not.toHaveBeenCalled()
+    expect(mockAttachNarrative).toHaveBeenCalledWith('evt-1', {
+      title: 'enc:My Story',
+      summary: 'enc:Narrative text',
+      time_anchor_date: null,
+    })
+  })
+
+  it('renders the narrative as read-only text', async () => {
+    mockCompleteEvent.mockResolvedValueOnce({
+      id: 'evt-1',
+      title: 'My Story',
+      summary: 'This is my life story about growing up in Warsaw.',
+      status: 'complete',
+    })
+
+    render(<SummaryScreen />)
+
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText('This is my life story about growing up in Warsaw.')
+        ).toBeInTheDocument()
+      },
+      { timeout: 2000 }
+    )
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument()
   })
 
   it('shows summary when ready', async () => {

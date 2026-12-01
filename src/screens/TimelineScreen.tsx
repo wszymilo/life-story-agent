@@ -8,7 +8,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { LoadingScreen } from '../components/LoadingScreen'
 import { ErrorFallback } from '../components/ErrorFallback'
 import { LanguageToggle } from '../components/LanguageToggle'
-import { listEvents, getEvent, createEvent, updateEvent, generateMetaStory, EventData } from '../services/events'
+import { listEvents, getEvent, createEvent, attachNarrative, generateMetaStory, EventData } from '../services/events'
 import { storeEvaluationScores } from '../services/evaluation'
 import { useAuth } from '../context/AuthContext'
 import { updatePreferredLanguage } from '../services/user'
@@ -110,10 +110,10 @@ export function TimelineScreen() {
         time_anchor_date: today,
       })
 
-      // 5. Store encrypted summary and source_event_ids
-      await updateEvent(newEvent.id, {
+      // 5. Attach the encrypted Narrative and provenance exactly once.
+      await attachNarrative(newEvent.id, {
+        title: encryptedTitle,
         summary: encryptedSummary,
-        status: 'complete',
         source_event_ids: eventIds,
       })
 
