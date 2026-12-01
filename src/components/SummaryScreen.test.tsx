@@ -320,4 +320,93 @@ describe('SummaryScreen', () => {
       await screen.findByText(/storyteller's own words/i)
     ).toBeInTheDocument()
   })
+
+  it('sends only the main initial-story transcripts to complete', async () => {
+    const recordings = [
+      {
+        id: 'rec-1',
+        event_id: 'evt-1',
+        sequence_order: 1,
+        audio_url: 'url-1',
+        transcript: 'enc:Main transcript.',
+        recording_type: 'initial_story',
+        duration_seconds: 60,
+        created_at: '2024-01-01T00:00:00Z',
+      },
+      {
+        id: 'rec-2',
+        event_id: 'evt-1',
+        sequence_order: 2,
+        audio_url: 'url-2',
+        transcript: 'enc:First answer.',
+        recording_type: 'follow_up',
+        duration_seconds: 30,
+        created_at: '2024-01-01T00:01:00Z',
+      },
+      {
+        id: 'rec-3',
+        event_id: 'evt-1',
+        sequence_order: 3,
+        audio_url: 'url-3',
+        transcript: 'enc:Second answer.',
+        recording_type: 'follow_up',
+        duration_seconds: 30,
+        created_at: '2024-01-01T00:02:00Z',
+      },
+    ]
+    const questions = [
+      {
+        id: 'q-1',
+        event_id: 'evt-1',
+        question_text: 'enc:First question?',
+        was_answered: true,
+        audio_url: 'url-2',
+        sequence_order: 1,
+        created_at: '2024-01-01T00:01:00Z',
+      },
+      {
+        id: 'q-2',
+        event_id: 'evt-1',
+        question_text: 'enc:Second question?',
+        was_answered: true,
+        audio_url: 'url-3',
+        sequence_order: 2,
+        created_at: '2024-01-01T00:02:00Z',
+      },
+    ]
+    const eventFixture = {
+      id: 'evt-1',
+      title: 'My Story',
+      summary: null,
+      status: 'draft',
+      recordings,
+      follow_up_questions: questions,
+    }
+    mockGetEvent.mockResolvedValue(eventFixture)
+    mockGetEventWithQuestions.mockResolvedValue(eventFixture)
+    mockCompleteEvent.mockResolvedValueOnce({
+      id: 'evt-1',
+      title: 'My Story',
+      summary: 'Narrative text',
+      status: 'complete',
+      time_anchor_date: null,
+    })
+
+    render(<SummaryScreen />)
+
+    await waitFor(
+      () => {
+        expect(mockCompleteEvent).toHaveBeenCalled()
+      },
+      { timeout: 2000 }
+    )
+    expect(mockCompleteEvent).toHaveBeenCalledWith(
+      'evt-1',
+      ['Main transcript.'],
+      [
+        { question: 'First question?', answer: 'First answer.' },
+        { question: 'Second question?', answer: 'Second answer.' },
+      ]
+    )
+  })
 })
