@@ -1,8 +1,11 @@
 """Tests for summary generator service."""
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from api.schemas.summary import GroundingValidation
+from services import summary_generator
 from services.summary_generator import (
     _generate_summary_text,
     _generate_title,
@@ -42,6 +45,78 @@ class MockCompletionParsed:
         self.choices = [MockChoiceParsed(is_grounded, reason)]
 
 
+class FakeOpenAIClient:
+    """Deterministic OpenAI stand-in that records calls in order.
+
+    Dispatches by the system prompt so each generator, reviewer, title, and
+    time-anchor step is identifiable without inspecting service internals.
+    """
+
+    def __init__(
+        self,
+        review_verdicts: list[tuple[bool, str]],
+        summary_texts: list[str],
+        title: str = "Generated Title",
+        time_anchor: str = "1950-01-01",
+    ):
+        self.calls: list[tuple[str, list[dict]]] = []
+        self._review_verdicts = list(review_verdicts)
+        self._summary_texts = list(summary_texts)
+        self._title = title
+        self._time_anchor = time_anchor
+        self.chat = SimpleNamespace(
+            completions=SimpleNamespace(create=self._create)
+        )
+        self.beta = SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(parse=self._parse)
+            )
+        )
+
+    async def _create(self, **kwargs):
+        messages = kwargs["messages"]
+        label = _classify(messages[0]["content"])
+        self.calls.append((label, messages))
+        if label == "title":
+            return MockCompletion(self._title)
+        if label == "time_anchor":
+            return MockCompletion(self._time_anchor)
+        return MockCompletion(self._summary_texts.pop(0))
+
+    async def _parse(self, **kwargs):
+        self.calls.append(("reviewer", kwargs["messages"]))
+        is_grounded, reason = self._review_verdicts.pop(0)
+        return MockCompletionParsed(is_grounded, reason)
+
+    def labels(self) -> list[str]:
+        """Return the ordered step labels recorded so far."""
+        return [label for label, _ in self.calls]
+
+    def system_prompts(self, label: str) -> list[str]:
+        """Return each system prompt recorded for a given step label."""
+        return [
+            messages[0]["content"]
+            for call_label, messages in self.calls
+            if call_label == label
+        ]
+
+
+def _classify(system_prompt: str) -> str:
+    if "previous summary you generated" in system_prompt:
+        return "regenerator"
+    if "expert biographer" in system_prompt:
+        return "generator"
+    if "title generator" in system_prompt:
+        return "title"
+    if "date extraction specialist" in system_prompt:
+        return "time_anchor"
+    raise AssertionError(f"Unrecognised system prompt: {system_prompt[:60]}")
+
+
+def _install_fake_client(monkeypatch, client: FakeOpenAIClient) -> None:
+    monkeypatch.setattr(summary_generator, "AsyncOpenAI", lambda api_key: client)
+
+
 class TestGenerateSummaryUnit:
     """Unit tests for summary generator - testing each function separately."""
 
@@ -64,7 +139,7 @@ class TestGenerateSummaryUnit:
 
     @pytest.mark.asyncio
     async def test_validate_grounding_grounded(self):
-        """Test reviewer approves grounded summary."""
+        """Test reviewer approves grounded summary via structured output."""
         mock_client = AsyncMock()
         mock_client.beta.chat.completions.parse = AsyncMock(
             return_value=MockCompletionParsed(True, "")
@@ -79,6 +154,11 @@ class TestGenerateSummaryUnit:
 
         assert is_grounded is True
         mock_client.beta.chat.completions.parse.assert_called_once()
+        call = mock_client.beta.chat.completions.parse.call_args
+        assert call.kwargs["response_format"] is GroundingValidation
+        user_prompt = call.kwargs["messages"][1]["content"]
+        assert "I was born in Warsaw. I had a dog." in user_prompt
+        assert "I was born in Warsaw." in user_prompt
 
     @pytest.mark.asyncio
     async def test_validate_grounding_not_grounded(self):
@@ -218,6 +298,133 @@ class TestGenerateSummaryIntegration:
                 questions_and_answers=[],
                 language="pl"
             )
+
+
+class TestGeneratorReviewerContract:
+    """Pins the promised Generator-Reviewer flow for Captured Stories."""
+
+    @pytest.mark.asyncio
+    async def test_calls_generator_reviewer_title_then_time_anchor(self, monkeypatch):
+        """A grounded draft runs generator, reviewer, title, then time anchor."""
+        client = FakeOpenAIClient(
+            review_verdicts=[(True, "")],
+            summary_texts=["A grounded summary."],
+        )
+        _install_fake_client(monkeypatch, client)
+
+        result = await generate_summary(
+            transcripts=["I was born in Warsaw in 1950."],
+            questions_and_answers=[],
+            language="pl",
+        )
+
+        assert client.labels() == [
+            "generator",
+            "reviewer",
+            "title",
+            "time_anchor",
+        ]
+        assert result.was_retried is False
+
+    @pytest.mark.asyncio
+    async def test_reviewer_prompt_covers_all_four_categories(self, monkeypatch):
+        """The reviewer prompt names every category from the ADR."""
+        client = FakeOpenAIClient(
+            review_verdicts=[(True, "")],
+            summary_texts=["A grounded summary."],
+        )
+        _install_fake_client(monkeypatch, client)
+
+        await generate_summary(
+            transcripts=["I was born in Warsaw in 1950."],
+            questions_and_answers=[],
+            language="pl",
+        )
+
+        reviewer_prompt = client.system_prompts("reviewer")[0].lower()
+        assert "hallucinations" in reviewer_prompt
+        assert "distorted information" in reviewer_prompt
+        assert "missing key facts" in reviewer_prompt
+        assert "inaccurate time/place" in reviewer_prompt
+
+    @pytest.mark.asyncio
+    async def test_rejection_feedback_reaches_regenerator_and_is_reviewed(
+        self, monkeypatch
+    ):
+        """Rejected feedback feeds regeneration, which the reviewer re-checks."""
+        client = FakeOpenAIClient(
+            review_verdicts=[
+                (False, "The wedding year is fabricated."),
+                (True, ""),
+            ],
+            summary_texts=["First draft.", "Corrected draft."],
+        )
+        _install_fake_client(monkeypatch, client)
+
+        result = await generate_summary(
+            transcripts=["I married in 1972."],
+            questions_and_answers=[],
+            language="pl",
+        )
+
+        assert client.labels() == [
+            "generator",
+            "reviewer",
+            "regenerator",
+            "reviewer",
+            "title",
+            "time_anchor",
+        ]
+        assert "The wedding year is fabricated." in client.system_prompts(
+            "regenerator"
+        )[0]
+        assert client.labels().count("reviewer") == 2
+        assert result.was_retried is True
+
+    @pytest.mark.asyncio
+    async def test_all_failing_sequence_caps_at_three_generator_and_reviewer_calls(
+        self, monkeypatch
+    ):
+        """An ungrounded sequence stops after two feedback retries."""
+        client = FakeOpenAIClient(
+            review_verdicts=[
+                (False, "Still not grounded."),
+                (False, "Still not grounded."),
+                (False, "Still not grounded."),
+            ],
+            summary_texts=["Draft one.", "Draft two.", "Draft three."],
+        )
+        _install_fake_client(monkeypatch, client)
+
+        result = await generate_summary(
+            transcripts=["I was born in Warsaw in 1950."],
+            questions_and_answers=[],
+            language="pl",
+        )
+
+        labels = client.labels()
+        generator_calls = labels.count("generator") + labels.count("regenerator")
+        assert generator_calls == 3
+        assert labels.count("generator") == 1
+        assert labels.count("regenerator") == 2
+        assert labels.count("reviewer") == 3
+        assert result.summary == "Draft three."
+        assert result.was_retried is True
+
+    @pytest.mark.asyncio
+    async def test_empty_material_makes_no_llm_calls(self, monkeypatch):
+        """No transcripts and no answers raise before any client is built."""
+        factory = MagicMock()
+        monkeypatch.setattr(summary_generator, "AsyncOpenAI", factory)
+
+        with pytest.raises(ValueError, match="No content"):
+            await generate_summary(
+                transcripts=[],
+                questions_and_answers=[],
+                language="pl",
+            )
+
+        factory.assert_not_called()
 
 
 class TestGenerateSummaryTitleEdgeCases:
