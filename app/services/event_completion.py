@@ -40,7 +40,7 @@ async def complete_event_session(
         )
     except NarrativeUngroundedError as e:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=e.to_detail(),
         )
     except Exception as e:
