@@ -1,4 +1,5 @@
 import time
+from typing import Literal, cast
 
 from api.logging_config import get_logger
 from langfuse import observe
@@ -16,6 +17,7 @@ VALID_VOICES = [
 
 VALID_TTS_MODELS = ["tts-1", "tts-1-hd", "gpt-4o-mini-tts", "gpt-4o-mini-tts-2025-12-15"]
 
+SpeechFormat = Literal["mp3", "opus", "aac", "flac", "wav", "pcm"]
 VALID_FORMATS = ["mp3", "opus", "aac", "flac", "wav", "pcm"]
 
 
@@ -73,7 +75,7 @@ async def generate_speech(
             model=model,
             voice=voice,
             input=text,
-            response_format=response_format,
+            response_format=cast(SpeechFormat, response_format),
         )
 
         duration_ms = (time.perf_counter() - start_time) * 1000

@@ -44,12 +44,13 @@ else
     BACKEND_FAILED=1
 fi
 
-# 3. Type check (non-blocking, matching CI behavior)
+# 3. Type check
 echo -e "${YELLOW}[3/4] Running mypy type check...${NC}"
-if uv run mypy main.py --ignore-missing-imports --no-error-summary > /dev/null 2>&1 || true; then
-    echo -e "${GREEN}  ✓ Type check passed (or skipped)${NC}"
+if uv run mypy main.py --ignore-missing-imports --no-error-summary; then
+    echo -e "${GREEN}  ✓ Type check passed${NC}"
 else
-    echo -e "${YELLOW}  ⚠ Type check issues found (non-blocking)${NC}"
+    echo -e "${RED}  ✗ Type check failed${NC}"
+    BACKEND_FAILED=1
 fi
 
 # 4. Tests

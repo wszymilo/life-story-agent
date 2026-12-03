@@ -95,6 +95,6 @@ uv run pytest
 
 - Python imports resolve from `app/`; run commands there.
 - `pythonpath = ["."]` and `testpaths = ["tests"]` are set in `app/pyproject.toml`.
-- mypy is non-blocking in CI, and `app/pyproject.toml` exempts `api.routes.*` modules.
+- mypy is blocking in CI, and `app/pyproject.toml` exempts `api.routes.*` modules.
 - The database schema is applied on first Docker start from `deploy/backend/init.sql`.
 - CI runs ruff, mypy, and pytest from `app/`.

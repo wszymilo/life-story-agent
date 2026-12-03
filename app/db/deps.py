@@ -1,5 +1,5 @@
 from fastapi import Request
-from app.db.repositories import (
+from db.repositories import (
     UserRepository,
     EventRepository,
     RecordingRepository,
