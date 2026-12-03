@@ -236,6 +236,29 @@ class TestRecordingRepository:
         assert result is not None
         assert result["id"] == "q-1"
 
+    @pytest.mark.asyncio
+    async def test_fetch_questions_by_event_orders_by_sequence(self, mock_pool):
+        """Questions come back in sequence order and scoped to the owner."""
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        rows = [
+            {"id": "q-1", "event_id": "evt-1", "sequence_order": 1},
+            {"id": "q-2", "event_id": "evt-1", "sequence_order": 2},
+        ]
+        conn.fetch = AsyncMock(return_value=rows)
+
+        repo = RecordingRepository(mock_pool)
+        result = await repo.fetch_questions_by_event("evt-1", "usr-1")
+
+        assert result == rows
+        sql, event_id, user_id = conn.fetch.call_args[0]
+        assert "FROM follow_up_questions" in sql
+        assert "e.id = fq.event_id" in sql
+        assert "fq.event_id = $1" in sql
+        assert "e.user_id = $2" in sql
+        assert "ORDER BY fq.sequence_order" in sql
+        assert event_id == "evt-1"
+        assert user_id == "usr-1"
+
 
 class TestEvaluationRepository:
     @pytest.mark.asyncio

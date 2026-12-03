@@ -102,8 +102,20 @@ async def get_event(
     if not event_data:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
     recordings = await recording_repo.fetch_by_event(event_id_str)
-    logger.info("get_event_response", event_id=str(event_id), recordings_count=len(recordings))
-    return {**event_data, "recordings": recordings}
+    follow_up_questions = await recording_repo.fetch_questions_by_event(
+        event_id_str, str(current_user.id)
+    )
+    logger.info(
+        "get_event_response",
+        event_id=str(event_id),
+        recordings_count=len(recordings),
+        follow_up_questions_count=len(follow_up_questions),
+    )
+    return {
+        **event_data,
+        "recordings": recordings,
+        "follow_up_questions": follow_up_questions,
+    }
 
 
 @router.put("/{event_id}", response_model=EventResponse)

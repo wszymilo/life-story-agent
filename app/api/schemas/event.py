@@ -78,8 +78,24 @@ class AudioRecordingResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class FollowUpQuestionResponse(BaseModel):
+    """A stored Follow-up Question read back from the Story."""
+
+    id: uuid.UUID
+    event_id: uuid.UUID
+    question_text: str
+    question_type: Optional[str] = None
+    was_answered: bool
+    audio_url: Optional[str]
+    sequence_order: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class EventWithRecordingsResponse(EventResponse):
     recordings: list[AudioRecordingResponse] = []
+    follow_up_questions: list[FollowUpQuestionResponse] = []
 
 
 class RetryTranscriptionResponse(BaseModel):

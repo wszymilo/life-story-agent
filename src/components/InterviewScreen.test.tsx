@@ -287,4 +287,41 @@ describe('InterviewScreen', () => {
       { timeout: 2000 }
     )
   })
+
+  it('resumes a stored unanswered question without regenerating it', async () => {
+    mockGetEventWithQuestions.mockResolvedValueOnce({
+      id: 'evt-1',
+      title: 'My Story',
+      time_anchor: null,
+      time_anchor_date: null,
+      place: null,
+      status: 'recording',
+      summary: null,
+      created_at: new Date().toISOString(),
+      recordings: [],
+      follow_up_questions: [
+        {
+          id: 'q-stored',
+          event_id: 'evt-1',
+          question_text: 'enc:Stored question?',
+          was_answered: false,
+          audio_url: null,
+          sequence_order: 1,
+          created_at: new Date().toISOString(),
+        },
+      ],
+    })
+
+    render(<InterviewScreen />)
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Stored question?')).toBeInTheDocument()
+      },
+      { timeout: 2000 }
+    )
+    expect(mockAnalyzeEvent).not.toHaveBeenCalled()
+    expect(mockGenerateFollowUp).not.toHaveBeenCalled()
+    expect(mockCreateQuestion).not.toHaveBeenCalled()
+  })
 })

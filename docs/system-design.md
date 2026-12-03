@@ -760,7 +760,7 @@ flowchart LR
 | `/api/users/me` | GET/PUT | Yes | Storyteller profile CRUD |
 | `/api/users/me/relatives` | POST/DELETE | Yes | Relatives management (deferred) |
 | `/api/events` | GET/POST | Yes | List / create Stories |
-| `/api/events/{id}` | GET/DELETE | Yes | Story details / delete |
+| `/api/events/{id}` | GET/DELETE | Yes | Story details (with Recordings and ordered Follow-up Questions) / delete |
 | `/api/events/{id}/narrative` | POST | Yes | Attach a Narrative once (generated or own-words) |
 | `/api/events/{id}/complete` | POST | Yes | End the interview, generate Narrative (returns plaintext for client-side encryption) |
 | `/api/events/{id}/recordings` | POST | Yes | Upload audio + transcribe |

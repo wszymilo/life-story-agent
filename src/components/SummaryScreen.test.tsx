@@ -298,6 +298,17 @@ describe('SummaryScreen', () => {
     const ownWords = await screen.findByRole('button', {
       name: /end with my own words/i,
     })
+
+    // Generation receives the full material: main transcript plus both answers.
+    expect(mockCompleteEvent).toHaveBeenCalledWith(
+      'evt-1',
+      ['Main transcript.'],
+      [
+        { question: 'First question?', answer: 'First answer.' },
+        { question: 'Second question?', answer: 'Second answer.' },
+      ]
+    )
+
     await user.click(ownWords)
 
     const expectedNarrative =
@@ -308,7 +319,7 @@ describe('SummaryScreen', () => {
     await waitFor(
       () => {
         expect(mockAttachNarrative).toHaveBeenCalledWith('evt-1', {
-          title: 'enc:Childhood on the farm',
+          title: 'enc:My Story',
           summary: `enc:${expectedNarrative}`,
           time_anchor_date: '1948-01-01',
         })
@@ -407,6 +418,51 @@ describe('SummaryScreen', () => {
         { question: 'First question?', answer: 'First answer.' },
         { question: 'Second question?', answer: 'Second answer.' },
       ]
+    )
+  })
+
+  it('uses the suggested title for own words when the story has no title', async () => {
+    const user = userEvent.setup()
+    const recordings = [
+      {
+        id: 'rec-1',
+        event_id: 'evt-1',
+        sequence_order: 1,
+        audio_url: 'url-1',
+        transcript: 'enc:Main transcript.',
+        recording_type: 'initial_story',
+        duration_seconds: 60,
+        created_at: '2024-01-01T00:00:00Z',
+      },
+    ]
+    const eventFixture = {
+      id: 'evt-1',
+      title: null,
+      summary: null,
+      status: 'draft',
+      recordings,
+      follow_up_questions: [],
+    }
+    mockGetEvent.mockResolvedValue(eventFixture)
+    mockGetEventWithQuestions.mockResolvedValue(eventFixture)
+    mockCompleteEvent.mockRejectedValueOnce(refusal())
+
+    render(<SummaryScreen />)
+
+    const ownWords = await screen.findByRole('button', {
+      name: /end with my own words/i,
+    })
+    await user.click(ownWords)
+
+    await waitFor(
+      () => {
+        expect(mockAttachNarrative).toHaveBeenCalledWith('evt-1', {
+          title: 'enc:Childhood on the farm',
+          summary: 'enc:Main transcript.',
+          time_anchor_date: '1948-01-01',
+        })
+      },
+      { timeout: 2000 }
     )
   })
 })

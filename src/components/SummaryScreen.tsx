@@ -183,8 +183,13 @@ export function SummaryScreen() {
   const handleEndWithOwnWords = async () => {
     if (!eventId || !key || !material || !refusal || !baseEvent) return
 
+    const existingTitle = baseEvent.title
+      ? await decrypt(baseEvent.title, key)
+      : ''
     const title =
-      refusal.suggested_title.trim() || t('summary.ownWordsFallbackTitle')
+      existingTitle.trim() ||
+      refusal.suggested_title.trim() ||
+      t('summary.ownWordsFallbackTitle')
     const narrative = assembleOwnWords(material)
 
     try {
