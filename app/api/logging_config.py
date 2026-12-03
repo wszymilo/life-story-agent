@@ -5,6 +5,7 @@ from typing import Callable
 import structlog
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
+from structlog.typing import Processor
 
 from config import get_settings
 
@@ -13,7 +14,7 @@ settings = get_settings()
 
 def configure_logging() -> None:
     """Configure structlog for the application."""
-    processors = [
+    processors: list[Processor] = [
         structlog.stdlib.add_log_level,
         structlog.stdlib.add_logger_name,
         structlog.processors.TimeStamper(fmt="iso"),

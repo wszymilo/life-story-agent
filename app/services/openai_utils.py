@@ -1,4 +1,7 @@
-def raise_openai_error(error: Exception, operation: str) -> None:
+from typing import NoReturn
+
+
+def raise_openai_error(error: Exception, operation: str) -> NoReturn:
     """Classify an OpenAI API error and raise a user-friendly RuntimeError.
 
     Checks for common OpenAI error patterns (invalid API key, rate limit,

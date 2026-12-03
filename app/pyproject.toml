@@ -32,6 +32,7 @@ dev = [
     "ruff>=0.8.0",
     "mypy>=1.14.0",
     "vulture>=2.11",
+    "types-aiofiles>=25.1.0.20261107",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -53,4 +54,4 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = "api.routes.*"
-ignore_all_errors = true
+ignore_errors = true

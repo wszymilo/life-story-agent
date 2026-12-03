@@ -94,6 +94,8 @@ The transcript is in {display_language} - extract information accordingly."""
 
         duration_ms = (time.perf_counter() - start_time) * 1000
         result = response.choices[0].message.parsed
+        if result is None:
+            raise RuntimeError("empty structured response from model")
 
         usage = _extract_usage(response)
         report_generation_usage(model=settings.openai_model, usage=usage)
@@ -193,6 +195,8 @@ Avoid questions that have already been asked (see existing questions below).{exi
 
         duration_ms = (time.perf_counter() - start_time) * 1000
         result = response.choices[0].message.parsed
+        if result is None:
+            raise RuntimeError("empty structured response from model")
 
         usage = _extract_usage(response)
         report_generation_usage(model=settings.openai_model, usage=usage)

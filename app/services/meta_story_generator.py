@@ -168,7 +168,7 @@ async def generate_meta_story(
         )
 
         summary = await _generate_summary_with_feedback(
-            client, full_content, summary, feedback, language
+            client, full_content, summary, feedback or "", language
         )
         is_grounded, feedback = await _validate_grounding(
             client, summary, full_content, language

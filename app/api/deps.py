@@ -47,6 +47,12 @@ async def get_current_user(
             detail="Token missing email claim",
         )
 
+    if not firebase_uid:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token missing subject claim",
+        )
+
     pool = getattr(request.app.state, "pool", None)
     if pool is None:
         # DB pool failed to initialize at startup — return clean 503.
