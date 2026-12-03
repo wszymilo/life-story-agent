@@ -4,7 +4,6 @@ Generates a combined story from multiple selected events using the same
 Generator-Reviewer loop and retry cap as Captured Stories.
 """
 
-import re
 import time
 from datetime import date
 from typing import Optional
@@ -21,12 +20,10 @@ from services.summary_generator import (
     _generate_summary_with_feedback,
     _validate_grounding,
 )
-from utils.date_parser import parse_date
+from utils.date_parser import YEAR_PATTERN, parse_date
 
 settings = get_settings()
 logger = get_logger()
-
-YEAR_PATTERN = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
 
 def _extract_usage(response) -> dict | None:

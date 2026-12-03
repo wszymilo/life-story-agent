@@ -1,4 +1,3 @@
-import re
 import time
 from datetime import date, datetime
 from typing import Any, Optional
@@ -10,14 +9,13 @@ from api.schemas.summary import GroundingValidation, SummaryWithTitle
 from config import get_settings
 from openai import AsyncOpenAI
 from services.narrative_errors import NarrativeUngroundedError
-from utils.date_parser import parse_date
+from utils.date_parser import YEAR_PATTERN, parse_date
 
 settings = get_settings()
 logger = get_logger()
 
 MAX_RETRIES = 2
 NEUTRAL_TITLES = {"pl": "Moja historia", "en": "My Story"}
-YEAR_PATTERN = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
 
 def _extract_usage(response) -> dict | None:

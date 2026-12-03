@@ -2,6 +2,8 @@ import re
 from datetime import date
 from typing import Optional
 
+YEAR_PATTERN = re.compile(r"\b(19\d{2}|20\d{2})\b")
+
 
 def parse_date(date_string: str) -> Optional[date]:
     """Parse various date formats into a sortable date object.
