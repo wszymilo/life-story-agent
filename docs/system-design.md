@@ -74,8 +74,9 @@ graph TB
     G --> J
     H --> P
 
-    J --> T   (asyncpg)
-    J --> V   (aiofiles)
+    I --> U
+    J -->|asyncpg| T
+    J -->|aiofiles| V
     K --> R
     L --> S
     M --> R
