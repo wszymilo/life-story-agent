@@ -8,11 +8,14 @@ from langfuse import observe
 from api.schemas.summary import GroundingValidation, SummaryWithTitle
 from config import get_settings
 from openai import AsyncOpenAI
+from services.narrative_errors import NarrativeUngroundedError
+from utils.date_parser import YEAR_PATTERN, parse_date
 
 settings = get_settings()
 logger = get_logger()
 
 MAX_RETRIES = 2
+NEUTRAL_TITLES = {"pl": "Moja historia", "en": "My Story"}
 
 
 def _extract_usage(response) -> dict | None:
@@ -26,7 +29,50 @@ def _extract_usage(response) -> dict | None:
     return None
 
 
-@observe()
+def _source_texts(
+    transcripts: list[str],
+    questions_and_answers: list[dict[str, Any]],
+) -> list[str]:
+    """Return the verbatim source texts in reading order."""
+    texts = [text.strip() for text in transcripts if text and text.strip()]
+    for pair in questions_and_answers:
+        answer = (pair.get("answer") or "").strip()
+        question = (pair.get("question") or "").strip()
+        if answer:
+            texts.append(answer)
+        elif question:
+            texts.append(question)
+    return texts
+
+
+def _derive_suggested_title(
+    transcripts: list[str],
+    questions_and_answers: list[dict[str, Any]],
+    language: str,
+) -> str:
+    """Derive a Title from the source excerpt, never from a refused draft."""
+    texts = _source_texts(transcripts, questions_and_answers)
+    if not texts:
+        return NEUTRAL_TITLES.get(language, NEUTRAL_TITLES["en"])
+    excerpt = " ".join(texts[0].split()[:8]).strip(" .,!?:;-\"'")
+    if not excerpt:
+        return NEUTRAL_TITLES.get(language, NEUTRAL_TITLES["en"])
+    return excerpt[:80]
+
+
+def _derive_suggested_time_anchor(
+    transcripts: list[str],
+    questions_and_answers: list[dict[str, Any]],
+) -> Optional[date]:
+    """Derive a Time Anchor from the first year in the verbatim source."""
+    for text in _source_texts(transcripts, questions_and_answers):
+        match = YEAR_PATTERN.search(text)
+        if match:
+            return parse_date(match.group(1))
+    return None
+
+
+@observe(capture_input=False, capture_output=False)
 async def generate_summary(
     transcripts: list[str],
     questions_and_answers: list[dict[str, Any]],
@@ -40,7 +86,11 @@ async def generate_summary(
         language: Language code (default: pl)
 
     Returns:
-        SummaryWithTitle with summary, title, and retry flag
+        SummaryWithTitle with summary, title, and retry flag.
+
+    Raises:
+        NarrativeUngroundedError: after the retry cap if the draft is still
+            ungrounded. The error carries metadata only, never prose.
     """
     if not settings.openai_api_key:
         raise ValueError("OPENAI_API_KEY not configured")
@@ -98,7 +148,6 @@ async def generate_summary(
             "summary_regeneration",
             retry_count=retry_count,
             max_retries=MAX_RETRIES,
-            feedback=feedback[:200] if feedback else None,
         )
 
         # Regenerate with feedback
@@ -111,12 +160,33 @@ async def generate_summary(
             client, summary, full_content, language
         )
 
+    if not is_grounded:
+        logger.info(
+            "summary_generation_refused",
+            attempts=retry_count + 1,
+            retries=retry_count,
+            transcript_count=transcript_count,
+            qa_count=qa_count,
+        )
+        raise NarrativeUngroundedError(
+            attempts=retry_count + 1,
+            retries=retry_count,
+            transcripts=transcript_count,
+            answers=qa_count,
+            reason="grounding_failed",
+            suggested_title=_derive_suggested_title(
+                transcripts, questions_and_answers, language
+            ),
+            suggested_time_anchor=_derive_suggested_time_anchor(
+                transcripts, questions_and_answers
+            ),
+        )
+
     if was_retried:
         logger.info("summary_retried", retry_count=retry_count)
 
     # Generate title from summary
     title = await _generate_title(client, summary, language)
-    logger.debug("summary_title_generated", title=title[:50])
 
     # Extract time anchor date from content
     time_anchor_date = await _extract_time_anchor(client, full_content, language)
@@ -131,7 +201,6 @@ async def generate_summary(
         was_retried=was_retried,
         retry_count=retry_count,
         summary_length=len(summary),
-        title=title[:50],
         has_time_anchor=time_anchor_date is not None,
     )
 
@@ -143,7 +212,7 @@ async def generate_summary(
     )
 
 
-@observe(as_type="generation")
+@observe(as_type="generation", capture_input=False, capture_output=False)
 async def _generate_summary_text(
     client: AsyncOpenAI,
     content: str,
@@ -187,7 +256,7 @@ Do NOT add any information not present in the source material."""
         raise RuntimeError(f"Summary generation failed: {str(e)}")
 
 
-@observe(as_type="generation")
+@observe(as_type="generation", capture_input=False, capture_output=False)
 async def _validate_grounding(
     client: AsyncOpenAI,
     summary: str,
@@ -240,7 +309,7 @@ Language: {language}"""
         return False, "Validation error"
 
 
-@observe(as_type="generation")
+@observe(as_type="generation", capture_input=False, capture_output=False)
 async def _generate_summary_with_feedback(
     client: AsyncOpenAI,
     content: str,
@@ -285,7 +354,7 @@ Requirements:
         raise RuntimeError(f"Summary regeneration failed: {str(e)}")
 
 
-@observe(as_type="generation")
+@observe(as_type="generation", capture_input=False, capture_output=False)
 async def _generate_title(
     client: AsyncOpenAI,
     summary: str,
@@ -338,7 +407,7 @@ Return ONLY the title, nothing else."""
         return "My Life Story"
 
 
-@observe(as_type="generation")
+@observe(as_type="generation", capture_input=False, capture_output=False)
 async def _extract_time_anchor(
     client: AsyncOpenAI,
     content: str,

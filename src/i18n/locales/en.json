@@ -78,13 +78,22 @@
     "recordFirst": "Record Your First Memory",
     "combineButton": "Combine {{count}} Stories",
     "combining": "Combining...",
+    "combineError": "We couldn't combine those Stories just now. Please try again.",
     "addMemory": "Add new memory",
     "adminDashboard": "Admin Dashboard",
     "languageError": "Failed to update language",
     "logoutConfirmTitle": "Sign Out",
     "logoutConfirmMessage": "Are you sure you want to sign out?",
     "loadingMemories": "Loading memories...",
-    "loadError": "Failed to load events"
+    "loadError": "Failed to load events",
+    "refused": {
+      "heading": "We couldn't safely combine these Stories",
+      "message": "We tried a few times, but the combined Story couldn't stay true to your own words. Your source Stories are safe. You can cancel, or finish the new Story with your own words, exactly as you told them.",
+      "endWithOwnWords": "End with my own words",
+      "assembling": "Preparing your own words...",
+      "assemblyError": "We couldn't finish your Story. Please try again.",
+      "fallbackTitle": "My Story"
+    }
   },
   "recording": {
     "title": "Tell Your Story",
@@ -137,7 +146,20 @@
     "playing": "Playing...",
     "saveAndContinue": "Save & Continue to Timeline",
     "playbackError": "Playback failed",
-    "generateError": "Failed to generate audio"
+    "generateError": "Failed to generate audio",
+    "ownWordsBadge": "In the Storyteller's own words",
+    "ownWordsFallbackTitle": "My Story",
+    "questionLabel": "Q:",
+    "answerLabel": "A:",
+    "refused": {
+      "title": "Let's keep your story safe",
+      "heading": "We couldn't safely retell this story",
+      "message": "We tried a few times, but we couldn't write it in a way that stays true to your own words. Your recordings are safe. You can leave it as a draft, or finish it with your own words, exactly as you told them.",
+      "leaveAsDraft": "Leave as Draft",
+      "endWithOwnWords": "End with my own words",
+      "assembling": "Preparing your own words...",
+      "assemblyError": "We couldn't finish your story. Please try again."
+    }
   },
   "eventDetail": {
     "draftBadge": "Draft",
@@ -151,7 +173,8 @@
     "loadError": "Failed to load event",
     "notFound": "Event not found",
     "playError": "Failed to play audio",
-    "backToTimeline": "Back to Timeline"
+    "backToTimeline": "Back to Timeline",
+    "sourceStoriesTitle": "Source Stories"
   },
   "dashboard": {
     "title": "Evaluation Dashboard",
@@ -182,6 +205,7 @@
   "export": {
     "summary": "Summary",
     "recordings": "Recordings",
+    "ownWords": "In the Storyteller's own words",
     "exportedFrom": "Exported from Life Story Agent",
     "untitledStory": "Untitled Story"
   }

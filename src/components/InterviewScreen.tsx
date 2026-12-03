@@ -81,37 +81,39 @@ export function InterviewScreen() {
         const combinedTranscript = transcripts.join('\n\n')
         setPlaintextTranscript(combinedTranscript)
 
-        if (decryptedEvent.follow_up_questions && decryptedEvent.follow_up_questions.length > 0) {
-          const unanswered = decryptedEvent.follow_up_questions.find(q => !q.was_answered && !q.audio_url)
-          if (unanswered) {
-            setCurrentQuestion(unanswered)
-            setState('ready')
-          } else {
-            setState('complete')
-          }
-        } else {
-          setState('analyzing')
-          await analyzeEvent(eventId, combinedTranscript)
-          const existingQuestions = decryptedEvent.follow_up_questions?.map(q => q.question_text) || []
-          const question = await generateFollowUp(eventId, combinedTranscript, existingQuestions)
-          // Encrypt and store the question
-          if (key) {
-            const encryptedQuestion = await encrypt(question.question_text, key)
-            const storedQuestion = await createQuestion(eventId, {
-              question_text: encryptedQuestion,
-              question_type: question.question_type,
-            })
-            setCurrentQuestion({
-              ...question,
-              id: storedQuestion.id,
-              event_id: eventId,
-              was_answered: false,
-              sequence_order: storedQuestion.sequence_order,
-              created_at: storedQuestion.created_at,
-            })
-          }
+        const unanswered = decryptedEvent.follow_up_questions?.find(
+          q => !q.was_answered && !q.audio_url
+        )
+        if (unanswered) {
+          setCurrentQuestion(unanswered)
           setState('ready')
+          return
         }
+
+        // No question to resume: generate and store the next follow-up.
+        setState('analyzing')
+        if (!decryptedEvent.follow_up_questions || decryptedEvent.follow_up_questions.length === 0) {
+          await analyzeEvent(eventId, combinedTranscript)
+        }
+        const existingQuestions = decryptedEvent.follow_up_questions?.map(q => q.question_text) || []
+        const question = await generateFollowUp(eventId, combinedTranscript, existingQuestions)
+        // Encrypt and store the question
+        if (key) {
+          const encryptedQuestion = await encrypt(question.question_text, key)
+          const storedQuestion = await createQuestion(eventId, {
+            question_text: encryptedQuestion,
+            question_type: question.question_type,
+          })
+          setCurrentQuestion({
+            ...question,
+            id: storedQuestion.id,
+            event_id: eventId,
+            was_answered: false,
+            sequence_order: storedQuestion.sequence_order,
+            created_at: storedQuestion.created_at,
+          })
+        }
+        setState('ready')
       } catch (err) {
         setError(extractErrorMessage(err, t('interview.loadError')))
         setState('error')
@@ -191,7 +193,11 @@ export function InterviewScreen() {
     }
   }
 
-  const handleEnd = () => {
+  const handleEndInterview = () => {
+    setState('complete')
+  }
+
+  const handleContinueToSummary = () => {
     if (eventId) {
       navigate(`/summary/${eventId}`)
     } else {
@@ -256,7 +262,7 @@ export function InterviewScreen() {
             </p>
               <button
                 type="button"
-                onClick={handleEnd}
+                onClick={handleContinueToSummary}
                 className="w-full py-4 min-h-12 bg-blue-600 text-white text-lg rounded-lg font-medium"
               >
                 {t('interview.goToTimeline')}
@@ -271,7 +277,7 @@ export function InterviewScreen() {
     <div className="min-h-screen bg-gray-50">
       <TopBar
         title={t('interview.title')}
-        secondary={{ label: t('interview.endInterview'), onClick: handleEnd }}
+        secondary={{ label: t('interview.endInterview'), onClick: handleEndInterview }}
         tertiaryLeft={
           <button
             type="button"

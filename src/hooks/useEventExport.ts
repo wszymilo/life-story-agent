@@ -21,7 +21,16 @@ function sanitizeFilename(name: string): string {
   return sanitized.slice(0, 100)
 }
 
-function generateMarkdown(title: string, summary: string | null, recordings: AudioRecording[]): string {
+interface ExportOptions {
+  ownWords?: boolean
+}
+
+function generateMarkdown(
+  title: string,
+  summary: string | null,
+  recordings: AudioRecording[],
+  options: ExportOptions = {}
+): string {
   const mdLines: string[] = [
     `# ${title}`,
     '',
@@ -30,6 +39,10 @@ function generateMarkdown(title: string, summary: string | null, recordings: Aud
   if (summary) {
     mdLines.push(`## ${i18n.t('export.summary')}`)
     mdLines.push('')
+    if (options.ownWords) {
+      mdLines.push(`*${i18n.t('export.ownWords')}*`)
+      mdLines.push('')
+    }
     mdLines.push(summary)
     mdLines.push('')
   }
@@ -63,75 +76,75 @@ export function useEventExport() {
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
 
-  const downloadExport = useCallback(async (event: EventData): Promise<void> => {
-    setExporting(true)
-    setExportError(null)
-    try {
-      const zip = new JSZip()
+  const downloadExport = useCallback(
+    async (event: EventData, options: ExportOptions = {}): Promise<void> => {
+      setExporting(true)
+      setExportError(null)
+      try {
+        const zip = new JSZip()
 
-      const title = event.title || i18n.t('export.untitledStory')
-      const safeTitle = sanitizeFilename(title)
+        const title = event.title || i18n.t('export.untitledStory')
+        const safeTitle = sanitizeFilename(title)
 
-      // Generate markdown and add to root
-      const mdContent = generateMarkdown(title, event.summary, event.recordings || [])
-      zip.file(`${safeTitle}.md`, mdContent)
+        // Generate markdown and add to root
+        const mdContent = generateMarkdown(
+          title,
+          event.summary,
+          event.recordings || [],
+          options
+        )
+        zip.file(`${safeTitle}.md`, mdContent)
 
-      // Sort recordings into initial story and follow-ups
-      const initialStory = event.recordings?.find(
-        (r) => r.recording_type === 'initial_story'
-      )
-      const additionalRecordings =
-        event.recordings?.filter((r) => r.recording_type !== 'initial_story') || []
+        // Sort recordings into initial story and follow-ups
+        const initialStory = event.recordings?.find(
+          (r) => r.recording_type === 'initial_story'
+        )
+        const additionalRecordings =
+          event.recordings?.filter((r) => r.recording_type !== 'initial_story') || []
 
-      // Add initial story to artifacts/
-      if (initialStory) {
-        if (initialStory.transcript) {
-          zip.file(`artifacts/${safeTitle}.txt`, initialStory.transcript)
-        }
-        if (initialStory.audio_url) {
-          try {
+        // Add initial story to artifacts/
+        if (initialStory) {
+          if (initialStory.transcript) {
+            zip.file(`artifacts/${safeTitle}.txt`, initialStory.transcript)
+          }
+          if (initialStory.audio_url) {
             const blob = await streamAudio(event.id, initialStory.id)
             zip.file(`artifacts/${safeTitle}.webm`, blob)
-          } catch {
-            // Skip audio files that fail to load
           }
         }
-      }
 
-      // Add follow-ups to artifacts/additional/
-      for (let i = 0; i < additionalRecordings.length; i++) {
-        const rec = additionalRecordings[i]
-        const baseName = `follow_up_${i + 1}`
-        if (rec.transcript) {
-          zip.file(`artifacts/additional/${baseName}.txt`, rec.transcript)
-        }
-        if (rec.audio_url) {
-          try {
+        // Add follow-ups to artifacts/additional/
+        for (let i = 0; i < additionalRecordings.length; i++) {
+          const rec = additionalRecordings[i]
+          const baseName = `follow_up_${i + 1}`
+          if (rec.transcript) {
+            zip.file(`artifacts/additional/${baseName}.txt`, rec.transcript)
+          }
+          if (rec.audio_url) {
             const blob = await streamAudio(event.id, rec.id)
             zip.file(`artifacts/additional/${baseName}.webm`, blob)
-          } catch {
-            // Skip audio files that fail to load
           }
         }
-      }
 
-      const zipBlob = await zip.generateAsync({ type: 'blob' })
-      const url = URL.createObjectURL(zipBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${safeTitle}.zip`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to export'
-      setExportError(message)
-      alert(message)
-    } finally {
-      setExporting(false)
-    }
-  }, [])
+        const zipBlob = await zip.generateAsync({ type: 'blob' })
+        const url = URL.createObjectURL(zipBlob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `${safeTitle}.zip`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to export'
+        setExportError(message)
+        alert(message)
+      } finally {
+        setExporting(false)
+      }
+    },
+    []
+  )
 
   return { exporting, exportError, downloadExport }
 }

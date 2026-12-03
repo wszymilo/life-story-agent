@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS follow_up_questions (
     event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
     sequence_order INTEGER NOT NULL,
     question_text TEXT NOT NULL,
+    question_type TEXT,
     was_answered BOOLEAN NOT NULL DEFAULT FALSE,
     audio_url TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -91,6 +92,12 @@ CREATE INDEX IF NOT EXISTS idx_follow_up_questions_event_id ON follow_up_questio
 -- ==========================================================================
 
 ALTER TABLE events ADD COLUMN IF NOT EXISTS source_event_ids JSON DEFAULT '[]'::json;
+
+-- ==========================================================================
+-- Migration 009: Add question_type to follow_up_questions
+-- ==========================================================================
+
+ALTER TABLE follow_up_questions ADD COLUMN IF NOT EXISTS question_type TEXT;
 
 -- ==========================================================================
 -- Migration 003 + 005: Evaluation results table (no content columns)

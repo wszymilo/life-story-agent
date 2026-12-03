@@ -1,8 +1,9 @@
+import json
 import uuid
 from datetime import date, datetime
-from typing import Optional
+from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class EventCreate(BaseModel):
@@ -17,8 +18,18 @@ class EventUpdate(BaseModel):
     time_anchor: Optional[str] = None
     time_anchor_date: Optional[date] = None
     place: Optional[str] = None
-    status: Optional[str] = None
-    summary: Optional[str] = None
+
+    model_config = {"extra": "forbid"}
+
+
+class NarrativeAttachRequest(BaseModel):
+    """Encrypted Title and Narrative plus Time Anchor and provenance."""
+
+    title: str = Field(..., min_length=1)
+    summary: str = Field(..., min_length=1)
+    time_anchor: Optional[str] = None
+    time_anchor_date: Optional[date] = None
+    source_event_ids: Optional[list[uuid.UUID]] = None
 
 
 class EventResponse(BaseModel):
@@ -30,10 +41,20 @@ class EventResponse(BaseModel):
     place: Optional[str]
     status: str
     summary: Optional[str]
+    source_event_ids: list[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @field_validator("source_event_ids", mode="before")
+    @classmethod
+    def _parse_source_event_ids(cls, value: Any) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            return json.loads(value)
+        return value
 
 
 class AudioRecordingCreate(BaseModel):
@@ -57,8 +78,32 @@ class AudioRecordingResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class FollowUpQuestionResponse(BaseModel):
+    """A stored Follow-up Question read back from the Story."""
+
+    id: uuid.UUID
+    event_id: uuid.UUID
+    question_text: str
+    question_type: Optional[str] = None
+    was_answered: bool
+    audio_url: Optional[str]
+    sequence_order: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
 class EventWithRecordingsResponse(EventResponse):
     recordings: list[AudioRecordingResponse] = []
+    follow_up_questions: list[FollowUpQuestionResponse] = []
+
+
+class RetryTranscriptionResponse(BaseModel):
+    """Plaintext transcript returned to the browser for client-side encryption."""
+
+    recording_id: uuid.UUID
+    event_id: uuid.UUID
+    transcript: str
 
 
 class MetaGenerateRequest(BaseModel):

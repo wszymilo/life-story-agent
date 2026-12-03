@@ -8,7 +8,18 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { LoadingScreen } from '../components/LoadingScreen'
 import { ErrorFallback } from '../components/ErrorFallback'
 import { LanguageToggle } from '../components/LanguageToggle'
-import { listEvents, getEvent, createEvent, updateEvent, generateMetaStory, EventData } from '../services/events'
+import {
+  listEvents,
+  getEvent,
+  createEvent,
+  deleteEvent,
+  attachNarrative,
+  generateMetaStory,
+  EventData,
+  NarrativeUngroundedDetail,
+  NarrativeUngroundedError,
+} from '../services/events'
+import { markOwnWords } from '../lib/ownWords'
 import { storeEvaluationScores } from '../services/evaluation'
 import { useAuth } from '../context/AuthContext'
 import { updatePreferredLanguage } from '../services/user'
@@ -17,6 +28,32 @@ import { useEventSelection } from '../hooks/useEventSelection'
 import { useEncryption } from '../hooks/useEncryption'
 import { encrypt, decrypt } from '../lib/crypto'
 import { extractErrorMessage } from '../lib/errors'
+
+interface DecryptedSource {
+  id: string
+  title: string
+  summary: string
+  date: string
+  timeAnchorLabel: string
+  transcripts: string[]
+}
+
+function chronologicalKey(source: DecryptedSource): number {
+  const parsed = Date.parse(source.date)
+  return Number.isNaN(parsed) ? Number.POSITIVE_INFINITY : parsed
+}
+
+function composeOwnWordsNarrative(sources: DecryptedSource[]): string {
+  return [...sources]
+    .sort((a, b) => chronologicalKey(a) - chronologicalKey(b))
+    .map((source) => {
+      const heading = source.timeAnchorLabel
+        ? `## ${source.title}\n${source.timeAnchorLabel}`
+        : `## ${source.title}`
+      return `${heading}\n\n${source.summary}`.trim()
+    })
+    .join('\n\n')
+}
 
 export function TimelineScreen() {
   const navigate = useNavigate()
@@ -27,6 +64,9 @@ export function TimelineScreen() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>('')
   const [generating, setGenerating] = useState(false)
+  const [refusal, setRefusal] = useState<NarrativeUngroundedDetail | null>(null)
+  const [refusalSources, setRefusalSources] = useState<DecryptedSource[]>([])
+  const [refusalError, setRefusalError] = useState('')
   const [changingLanguage, setChangingLanguage] = useState(false)
   const [showLogoutDialog, setShowLogoutDialog] = useState(false)
   const [logoutLoading, setLogoutLoading] = useState(false)
@@ -67,6 +107,8 @@ export function TimelineScreen() {
   }
 
   const handleSelectToggle = (eventId: string) => {
+    const target = events.find((event) => event.id === eventId)
+    if (target?.status !== 'complete') return
     toggleSelection(eventId)
   }
 
@@ -74,10 +116,12 @@ export function TimelineScreen() {
     if (selectedIds.size < 2 || generating || !key) return
 
     setGenerating(true)
+    let decryptedSources: DecryptedSource[] = []
+    let createdEventId: string | null = null
     try {
       // 1. Fetch and decrypt selected events
       const eventIds = Array.from(selectedIds)
-      const eventsData = await Promise.all(
+      decryptedSources = await Promise.all(
         eventIds.map(async (id) => {
           const event = await getEvent(id)
           const decryptedTitle = event.title ? await decrypt(event.title, key) : null
@@ -88,16 +132,25 @@ export function TimelineScreen() {
               .map(async (r) => (r.transcript ? await decrypt(r.transcript, key) : ''))
           )
           return {
-            title: decryptedTitle || 'Untitled Memory',
+            id,
+            title: decryptedTitle || t('common.untitledMemory'),
             summary: decryptedSummary || '',
             date: event.time_anchor_date || event.time_anchor || event.created_at?.slice(0, 10) || '',
+            timeAnchorLabel: event.time_anchor || event.time_anchor_date || '',
             transcripts: decryptedTranscripts,
           }
         })
       )
 
       // 2. Generate meta-story with decrypted sources
-      const { title, summary, _eval_scores } = await generateMetaStory(eventsData)
+      const { title, summary, _eval_scores } = await generateMetaStory(
+        decryptedSources.map((source) => ({
+          title: source.title,
+          summary: source.summary,
+          date: source.date,
+          transcripts: source.transcripts,
+        }))
+      )
 
       // 3. Encrypt result
       const encryptedTitle = await encrypt(title, key)
@@ -109,11 +162,12 @@ export function TimelineScreen() {
         title: encryptedTitle,
         time_anchor_date: today,
       })
+      createdEventId = newEvent.id
 
-      // 5. Store encrypted summary and source_event_ids
-      await updateEvent(newEvent.id, {
+      // 5. Attach the encrypted Narrative and provenance exactly once.
+      await attachNarrative(newEvent.id, {
+        title: encryptedTitle,
         summary: encryptedSummary,
-        status: 'complete',
         source_event_ids: eventIds,
       })
 
@@ -128,7 +182,85 @@ export function TimelineScreen() {
       clearSelection()
       navigate(`/event/${newEvent.id}`)
     } catch (err) {
-      alert(extractErrorMessage(err, t('timeline.combineError') || 'Failed to generate meta-story'))
+      let cleanupError = ''
+      if (createdEventId) {
+        try {
+          await deleteEvent(createdEventId)
+        } catch (deleteError) {
+          cleanupError = extractErrorMessage(deleteError, t('timeline.combineError'))
+        }
+      }
+      if (err instanceof NarrativeUngroundedError) {
+        setRefusal(err.detail)
+        setRefusalSources(decryptedSources)
+        setRefusalError(cleanupError)
+      } else {
+        const message = extractErrorMessage(
+          err,
+          t('timeline.combineError')
+        )
+        alert(cleanupError ? `${message} ${cleanupError}` : message)
+      }
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  const handleCancelRefusal = () => {
+    setRefusal(null)
+    setRefusalSources([])
+    setRefusalError('')
+    clearSelection()
+  }
+
+  const handleEndWithOwnWords = async () => {
+    if (!refusal || refusalSources.length < 2 || generating || !key) return
+
+    setGenerating(true)
+    let createdEventId: string | null = null
+    try {
+      const ordered = [...refusalSources].sort(
+        (a, b) => chronologicalKey(a) - chronologicalKey(b)
+      )
+      const narrative = composeOwnWordsNarrative(ordered)
+      const title = refusal.suggested_title.trim() || t('timeline.refused.fallbackTitle')
+      const timeAnchor = refusal.suggested_time_anchor
+
+      const encryptedTitle = await encrypt(title, key)
+      const encryptedNarrative = await encrypt(narrative, key)
+
+      const newEvent = await createEvent({
+        title: encryptedTitle,
+        ...(timeAnchor ? { time_anchor_date: timeAnchor } : {}),
+      })
+      createdEventId = newEvent.id
+
+      await attachNarrative(newEvent.id, {
+        title: encryptedTitle,
+        summary: encryptedNarrative,
+        time_anchor_date: timeAnchor,
+        source_event_ids: ordered.map((source) => source.id),
+      })
+
+      markOwnWords(newEvent.id)
+      setRefusal(null)
+      setRefusalSources([])
+      clearSelection()
+      navigate(`/event/${newEvent.id}`)
+    } catch (err) {
+      let cleanupError = ''
+      if (createdEventId) {
+        try {
+          await deleteEvent(createdEventId)
+        } catch (deleteError) {
+          cleanupError = extractErrorMessage(
+            deleteError,
+            t('timeline.refused.assemblyError')
+          )
+        }
+      }
+      const message = extractErrorMessage(err, t('timeline.refused.assemblyError'))
+      setRefusalError(cleanupError ? `${message} ${cleanupError}` : message)
     } finally {
       setGenerating(false)
     }
@@ -224,6 +356,46 @@ export function TimelineScreen() {
       />
 
       <div className="max-w-2xl mx-auto p-4">
+        {refusal && (
+          <div
+            className="bg-white rounded-xl shadow-sm p-6 mb-6"
+            role="alert"
+            aria-live="assertive"
+          >
+            <h2 className="text-2xl font-semibold text-gray-800 mb-4">
+              {t('timeline.refused.heading')}
+            </h2>
+            <p className="text-lg text-gray-700 leading-relaxed mb-4">
+              {t('timeline.refused.message')}
+            </p>
+            {refusalError && (
+              <p className="text-red-600 text-lg mb-4" role="alert">
+                {refusalError}
+              </p>
+            )}
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={handleEndWithOwnWords}
+                disabled={generating}
+                className="w-full py-4 min-h-12 bg-green-600 text-white text-lg rounded-xl font-medium hover:bg-green-700 disabled:opacity-50"
+              >
+                {generating
+                  ? t('timeline.refused.assembling')
+                  : t('timeline.refused.endWithOwnWords')}
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelRefusal}
+                disabled={generating}
+                className="w-full py-4 min-h-12 bg-gray-200 text-gray-800 text-lg rounded-xl font-medium hover:bg-gray-300 disabled:opacity-50"
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </div>
+        )}
+
         {multiSelectMode && selectedIds.size >= 2 && (
           <button
             onClick={handleCombineStories}

@@ -11,6 +11,7 @@ import { useEventExport } from '../hooks/useEventExport'
 import { useEncryption } from '../hooks/useEncryption'
 import { decrypt } from '../lib/crypto'
 import { extractErrorMessage } from '../lib/errors'
+import { isOwnWords } from '../lib/ownWords'
 import { formatDate, formatDuration } from '../lib/date'
 
 export function EventDetailScreen() {
@@ -26,6 +27,7 @@ export function EventDetailScreen() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showRecordAgainDialog, setShowRecordAgainDialog] = useState(false)
   const [playingRecordingId, setPlayingRecordingId] = useState<string | null>(null)
+  const [sourceStories, setSourceStories] = useState<{ id: string; title: string }[]>([])
   const { play, pause } = useAudioPlayer()
   const { exporting, downloadExport } = useEventExport()
 
@@ -70,6 +72,30 @@ export function EventDetailScreen() {
     loadEvent()
   }, [eventId, key, isReady, t])
 
+  useEffect(() => {
+    const sourceIds = event?.source_event_ids ?? []
+    if (!key || sourceIds.length === 0) {
+      setSourceStories([])
+      return
+    }
+
+    let cancelled = false
+    const loadSources = async () => {
+      const stories = await Promise.all(
+        sourceIds.map(async (id) => {
+          const source = await getEvent(id)
+          const title = source.title ? await decrypt(source.title, key) : null
+          return { id, title: title || t('common.untitledMemory') }
+        })
+      )
+      if (!cancelled) setSourceStories(stories)
+    }
+    loadSources()
+    return () => {
+      cancelled = true
+    }
+  }, [event?.source_event_ids, key, t])
+
   const handleDelete = () => {
     if (!event?.id) return
     setShowDeleteDialog(true)
@@ -107,7 +133,7 @@ export function EventDetailScreen() {
 
   const handleExport = () => {
     if (!event) return
-    downloadExport(event)
+    downloadExport(event, { ownWords: isOwnWords(event.id) })
   }
 
   const playAudio = async (recording: AudioRecording) => {
@@ -192,6 +218,11 @@ export function EventDetailScreen() {
 
           {event.summary && (
             <div className="prose max-w-none">
+              {isOwnWords(event.id) && (
+                <p className="text-lg font-medium text-green-700 mb-3">
+                  {t('summary.ownWordsBadge')}
+                </p>
+              )}
               <p className="text-gray-700 whitespace-pre-wrap">{event.summary}</p>
             </div>
           )}
@@ -217,6 +248,27 @@ export function EventDetailScreen() {
             </div>
           )}
         </div>
+
+        {sourceStories.length > 0 && (
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-4">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              {t('eventDetail.sourceStoriesTitle')}
+            </h2>
+            <ul className="space-y-2">
+              {sourceStories.map((source) => (
+                <li key={source.id}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/event/${source.id}`)}
+                    className="w-full text-left py-3 min-h-12 text-lg text-blue-700 underline"
+                  >
+                    {source.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {event.recordings && event.recordings.length > 0 && (
           <div className="bg-white rounded-xl shadow-sm p-6 mb-4">

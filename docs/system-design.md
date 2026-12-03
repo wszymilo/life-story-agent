@@ -2,9 +2,27 @@
 
 ## 1. Executive Summary
 
-The **Life Story Preservation Agent** is a conversational AI system designed to help elderly users capture, organize, and preserve their life memories through natural voice interaction. The system acts as a patient oral historian: it records the user's spoken stories, transcribes them, asks intelligent follow-up questions to deepen the narrative, and organizes everything into a chronological timeline that can be exported as shareable legacy documents.
+The **Life Story Preservation Agent** is a conversational AI system designed to help an elderly **Storyteller** capture, organize, and preserve life memories through natural voice interaction. The system acts as a patient oral historian: it records the Storyteller's spoken **Stories**, transcribes them, asks intelligent **Follow-up Questions** to deepen each Story, and organizes everything into a chronological **Timeline** that can be exported as shareable legacy documents.
 
-The primary design driver is accessibility for an 80-year-old Polish-speaking user on an Android smartphone — large touch targets, voice-first interaction, and warm, respectful AI responses.
+The primary design driver is accessibility for an 80-year-old Polish-speaking Storyteller on an Android smartphone: large touch targets, voice-first interaction, and warm, respectful AI responses.
+
+### 1.1 Terminology
+
+This document uses the domain vocabulary defined in `GLOSSARY.md`. Some code identifiers still use older names:
+
+| Domain term | Code identifier |
+|---|---|
+| Story | `events` table, `/api/events`, `event_id` |
+| Storyteller | `users` table (keyed by Firebase UID) |
+| Narrative | `events.summary` |
+| Recording | `audio_recordings` |
+| Answer | `audio_recordings` where `recording_type = 'follow_up_response'` |
+| Follow-up Question | `follow_up_questions` |
+| Time Anchor | `events.time_anchor`, `events.time_anchor_date` |
+| Place | `events.place` |
+| Meta-story | a Story whose `source_event_ids` name its Source Stories |
+
+**Session** and **Interview** are not domain concepts; they name the transient capture flow that produces a Captured Story. UI component files keep their current names (`EventDetailScreen`, `SummaryScreen`, `InterviewScreen`).
 
 ---
 
@@ -18,21 +36,20 @@ graph TB
         A[Login Screen]
         B[Onboarding Screen]
         C[Recording Screen]
-        D[Interview Screen]
-        E[Summary Screen]
+        D[Follow-up Screen]
+        E[Narrative Screen]
         F[Timeline Screen]
-        G[Event Detail Screen]
+        G[Story Detail Screen]
         H[Dashboard Screen]
     end
 
     subgraph API["Backend (FastAPI)"]
         I[Auth Middleware]
-        J[Events API]
-        K[Interview Agent API]
+        J[Stories API]
+        K[Follow-up Question API]
         L[TTS API]
-        M[Summary Generator]
-        N[Meta-Story Generator]
-        O[Export Service]
+        M[Narrative Generator]
+        N[Meta-story Generator]
         P[Evaluation API]
     end
 
@@ -43,9 +60,9 @@ graph TB
     end
 
     subgraph External["Services"]
-        T[(PostgreSQL 15 — VPS Docker volume)]
+        T[("PostgreSQL 15 (VPS Docker volume)")]
         U[Firebase Auth]
-        V[Local filesystem — VPS Docker volume]
+        V["Local filesystem (VPS Docker volume)"]
     end
 
     A --> I
@@ -57,13 +74,13 @@ graph TB
     G --> J
     H --> P
 
-    J --> T   (asyncpg)
-    J --> V   (aiofiles)
+    I --> U
+    J -->|asyncpg| T
+    J -->|aiofiles| V
     K --> R
     L --> S
     M --> R
     N --> R
-    O --> V
     P --> T
 
     C -.->|audio upload| J
@@ -76,14 +93,14 @@ graph TB
 
 | Component | Technology | Responsibility |
 |-----------|-----------|----------------|
-| Frontend | React 18, Tailwind CSS, Vite | PWA with voice-first UI, client-side encryption, offline PWA shell |
+| Frontend | React 18, Tailwind CSS, Vite | PWA with voice-first UI, client-side encryption, manifest-only installability (no offline cache) |
 | Backend | Python 3.12, FastAPI, asyncpg | REST API, auth middleware, service orchestration |
-| Database | PostgreSQL 15 (Docker on VPS) | User profiles, events, recordings, questions, evaluations |
+| Database | PostgreSQL 15 (Docker on VPS) | Storyteller profiles, Stories, Recordings, Follow-up Questions, Evaluations |
 | Auth | Firebase Auth | Magic link + Google OAuth, Firebase ID tokens |
 | Storage | Local filesystem (Docker volume on VPS) | Audio files served through the backend |
-| LLM | OpenAI GPT-4o-mini | Transcript analysis, follow-up questions, summaries, titles |
+| LLM | OpenAI GPT-4o-mini | Transcript analysis, Follow-up Questions, Narratives, Titles |
 | STT | OpenAI Whisper | Audio transcription with Polish language support |
-| TTS | OpenAI gpt-4o-mini-tts | Streaming text-to-speech for questions and summaries |
+| TTS | OpenAI gpt-4o-mini-tts | Streaming text-to-speech for Questions and Narratives |
 
 ---
 
@@ -97,23 +114,25 @@ graph TB
 - No app store submission or approval process
 - Works on any phone with a modern browser
 - Single codebase for all platforms
-- Automatic updates via service worker
+- Automatic updates on next load, with no app-store approval
 - Access to MediaRecorder API for audio capture
 
-**Trade-off**: Limited offline capability; some native features (push notifications) deferred.
+**Trade-off**: No offline caching and no push notifications in v1; installability is manifest-only (ADR-0003).
+
+**Rejected**: a network-only service worker. It gives no user-visible update benefit over a normal deploy and risks drifting into caching, which would contradict ADR-0003-T5.
 
 ### 3.2 Client-Side Encryption
 
-**Decision**: Encrypt all user content in the browser before sending to backend.
+**Decision**: Encrypt all persisted Storyteller-generated content in the browser before it is stored.
 
 **Rationale**:
 - Protects sensitive life stories even if backend is compromised
-- Aligns with privacy-by-design principles for elderly users
+- Aligns with privacy-by-design principles for the Storyteller
 - Prevents plaintext exposure in logs, backups, or DB dumps
 
 **Trade-off**: Backend cannot search, index, or process encrypted content directly. Meta-story generation requires the Dance Flow pattern (decrypt → send plaintext → receive → encrypt → store).
 
-### 3.3 Generator-Reviewer over Single-Pass Summarization
+### 3.3 Generator-Reviewer over Single-Pass Narrative Generation
 
 **Decision**: Use a two-step generate-then-validate pattern instead of a single LLM call.
 
@@ -122,7 +141,7 @@ graph TB
 - Retry loop with feedback improves quality measurably
 - Demonstrates agentic AI pattern (bootcamp requirement)
 
-**Trade-off**: 2-3x more LLM calls per summary, increased latency (~3-5s vs ~1s).
+**Trade-off**: 2-3x more LLM calls per Narrative, increased latency (~3-5s vs ~1s).
 
 ### 3.4 Streaming TTS over Stored Audio
 
@@ -150,13 +169,13 @@ graph TB
 
 ---
 
-## 4. Core User Journey (Data Flow)
+## 4. Core Storyteller Journey (Data Flow)
 
-The following sequence diagram illustrates the complete "happy path" from the user pressing "Record" to seeing their story on the timeline.
+The following sequence diagram illustrates the complete "happy path" from the Storyteller pressing "Record" to seeing the Story on the Timeline.
 
 ```mermaid
 sequenceDiagram
-    actor User
+    actor Storyteller
     participant FE as Frontend (PWA)
     participant BE as Backend (FastAPI)
     participant STT as Whisper (OpenAI)
@@ -165,13 +184,13 @@ sequenceDiagram
     participant DB as PostgreSQL (VPS)
     participant FS as Local Filesystem (VPS)
 
-    User->>FE: Tap "Add Memory"
-    FE->>BE: POST /api/events (create draft)
+    Storyteller->>FE: Tap "Add Memory" (create Draft Story)
+    FE->>BE: POST /api/events (create Draft Story)
     BE->>DB: INSERT events (status='draft')
     DB-->>BE: event_id
     BE-->>FE: {event_id, status: 'draft'}
 
-    User->>FE: Press Record, tell story
+    Storyteller->>FE: Press Record, tell the Story
     FE->>FE: MediaRecorder API (webm)
     FE->>BE: POST /api/events/{id}/recordings (multipart)
     BE->>FS: Write audio.webm
@@ -183,7 +202,7 @@ sequenceDiagram
     BE-->>FE: {recording_id, transcript, audio_path}
     FE->>FE: Display transcript
 
-    User->>FE: Tap "Continue"
+    Storyteller->>FE: Tap "Continue"
     FE->>BE: POST /api/events/{id}/analyze
     BE->>LLM: analyze_transcript(transcript)
     LLM-->>BE: {time_anchor, place, people, themes}
@@ -201,19 +220,19 @@ sequenceDiagram
         BE-->>FE: {question_id, question_text} + audio stream
         FE->>FE: Play TTS audio
 
-        alt User answers
-            User->>FE: Record response
+        alt Storyteller answers
+            Storyteller->>FE: Record answer
             FE->>BE: POST /api/events/{id}/recordings
             BE->>STT: transcribe
             STT-->>BE: answer_transcript
             BE->>DB: INSERT recording + UPDATE was_answered=true
-        else User skips
-            User->>FE: Tap Skip
+        else Storyteller skips
+            Storyteller->>FE: Tap Skip
             FE->>FE: Discard question client-side
         end
     end
 
-    User->>FE: Tap "Finish Session"
+    Storyteller->>FE: Tap "End the interview"
     FE->>BE: POST /api/events/{id}/complete
     BE->>DB: SELECT recordings + questions for event
     DB-->>BE: transcripts & Q&A
@@ -228,55 +247,75 @@ sequenceDiagram
         M->>LLM: _validate_grounding
         LLM-->>M: {is_grounded, feedback}
     end
-    M->>LLM: _generate_title(summary)
-    LLM-->>M: title
-    M->>LLM: _extract_time_anchor(content)
-    LLM-->>M: time_anchor_date
-    M-->>BE: {summary, title, time_anchor_date, was_retried}
-    BE->>DB: UPDATE events (status='complete', summary, title, time_anchor_date)
-    DB-->>BE: updated event
-    BE-->>FE: completed event
-    FE->>FE: Navigate to Timeline
+    alt Grounded
+        M->>LLM: _generate_title(summary)
+        LLM-->>M: title
+        M->>LLM: _extract_time_anchor(content)
+        LLM-->>M: time_anchor_date
+        M-->>BE: {summary, title, time_anchor_date, was_retried}
+        BE-->>FE: generated content (plaintext)
+        FE->>FE: encrypt(title), encrypt(summary)
+        FE->>BE: POST /api/events/{id}/narrative (ciphertext)
+        BE->>DB: UPDATE events (ciphertext, status='complete', time_anchor_date)
+        DB-->>BE: updated event
+        BE-->>FE: completed Story
+        FE->>FE: Navigate to Timeline
+    else Ungrounded after retries
+        M-->>BE: GroundingFailedError
+        BE-->>FE: 422 narrative_ungrounded (metadata only)
+        FE->>FE: Story stays Draft
+        FE->>FE: Offer "Leave as Draft" or "End with own words"
+    end
 ```
+
+The follow-up loop runs 0-N times and ends only when the Storyteller taps **End the
+interview**. Answering the last stored Follow-up Question asks for the next one; the
+client never completes the interview on its own.
 
 ---
 
 ## 5. Generator-Reviewer Pattern
 
-The most critical AI component is the **Generator-Reviewer tandem** for summary generation. This pattern ensures that generated narratives remain strictly grounded in the source material, preventing hallucinations when documenting elderly users' memories.
+The most critical AI component is the **Generator-Reviewer tandem** for Narrative generation. It applies to both Captured Stories and Meta-stories (D6). This pattern ensures that generated Narratives remain strictly grounded in the source material, preventing hallucinations when documenting the Storyteller's memories.
 
 ```mermaid
 flowchart TD
-    A[Transcripts + Q&A] --> B[Generator LLM]
+    A[Transcripts + Q&A<br/>or Source Stories] --> B[Generator LLM]
     B -->|summary_v1| C[Reviewer LLM]
     C -->|"{is_grounded, feedback}"| D{Grounded?}
     D -->|Yes| E[Generate Title]
     D -->|No| F{Retries < 2?}
     F -->|Yes| G[Regenerator LLM<br/>with feedback]
     G --> C
-    F -->|No| H[Use Last Attempt<br/>flag was_retried=true]
-    H --> E
-    E --> I[Extract Time Anchor]
-    I --> J[Return Summary + Title + Date]
+    F -->|No| H[Refuse generated Narrative<br/>422 narrative_ungrounded]
+    H --> I[Story stays Draft]
+    H --> J[Own-Words Narrative<br/>grounded by construction]
+    E --> K[Extract Time Anchor]
+    J --> M[Derive Title + Time Anchor<br/>from verbatim material]
+    K --> L[Return Narrative + Title + Time Anchor]
+    M --> L
 ```
 
 ### How It Works
 
-1. **Generator** (`_generate_summary_text`): Creates a flowing narrative from transcripts and Q&A using a biographer system prompt. Language-aware (Polish by default).
-2. **Reviewer** (`_validate_grounding`): Uses GPT-4o-mini with **structured outputs** (`response_format=GroundingValidation`) to validate that every claim in the summary has a source in the transcript. Checks for hallucinations, distortions, and missing key facts.
-3. **Retry Loop**: If the reviewer rejects the summary, the feedback is passed to a regenerator with a corrected prompt. Maximum 2 retries.
-4. **Title Extraction**: A separate LLM call generates a 3-8 word title from the validated summary.
-5. **Time Anchor Extraction**: Another LLM call extracts the primary date for timeline sorting (e.g., "1956" → `1956-01-01`).
+1. **Generator** (`_generate_summary_text`): Creates a flowing Narrative from Transcripts and Answers using a biographer system prompt. Language-aware (Polish by default).
+2. **Reviewer** (`_validate_grounding`): Uses GPT-4o-mini with **structured outputs** (`response_format=GroundingValidation`) to validate that every claim in the Narrative has a source in the Transcript. Checks for hallucinations, distortions, and missing key facts.
+3. **Retry Loop**: If the reviewer rejects the Narrative, the feedback is passed to a regenerator with a corrected prompt. Maximum 2 retries. The retry ladder is unchanged; no special "third strategy" prompt is added.
+4. **Title Extraction**: A separate LLM call generates a 3-8 word Title from the validated Narrative. A Storyteller-defined Title always wins: the generated Title is used only when the Story has no Title. For an Own-Words Narrative, Title and Time Anchor are derived from the verbatim material instead.
+5. **Time Anchor Extraction**: Another LLM call extracts the primary date for Timeline sorting (e.g., "1956" → `1956-01-01`). If extraction fails, the Time Anchor is unknown.
+6. **Fail-closed**: After two retries an ungrounded generated Narrative is refused: it is never returned or persisted. The endpoint responds `422` with code `narrative_ungrounded` and metadata only (attempts, retry count, material counts, coarse reason). The Story stays Draft. The Storyteller is offered two actions: **Leave as Draft** (Captured Stories only; the Story remains on the Timeline and can be continued through the normal draft flow) or **End with own words**, which produces an **Own-Words Narrative** grounded by construction and attaches it through ADR-0007 (for a Captured Story: the main Transcript followed by the Question/Answer pairs; for a Meta-story: the Source Stories' Titles and Narratives, decrypted client-side). A failed Meta-story is not persisted; its Source Stories remain intact, and the client offers **Cancel** or **End with own words**.
+
+**Rejected alternatives**: returning the last attempt (violates ADR-0005); a one-tap "Try again" on unchanged material (a hidden extra retry); a special conservative third-strategy prompt (speculative, deferred to a real-LLM spike); auto-completing with the Own-Words Narrative (silently lowers the quality bar); persisting an ungrounded draft marker (leaks rejected text and contradicts the write-once attach); documenting a Meta-story exception (ADR-0005 applies generically, and stitching is where invented continuity appears).
 
 ### Why This Matters
 
-For elderly users, accuracy is paramount — a fabricated detail in a family legacy document is not just an error, it is a corruption of memory. The structured output validation provides deterministic grounding checks that simple prompt engineering cannot guarantee.
+For the Storyteller, accuracy is paramount: a fabricated detail in a family legacy document is not just an error, it is a corruption of memory. The structured output validation provides deterministic grounding checks that simple prompt engineering cannot guarantee.
 
 ---
 
 ## 6. Client-Side Encryption & Dance Flow
 
-All user-generated textual content (titles, summaries, transcripts) is encrypted **in the browser** before being sent to the backend. The backend never sees plaintext user content.
+All Storyteller-generated textual content (Titles, Narratives, Transcripts) is encrypted **in the browser** before being persisted. The guarantee is **at rest**: plaintext may transit backend memory for transcription and generation, but it is never stored, and durable logs and traces stay metadata-only. The backend cannot read persisted Storyteller content.
 
 ```mermaid
 flowchart LR
@@ -319,13 +358,16 @@ flowchart LR
 ### Encryption Details
 
 - **Algorithm**: AES-256-GCM via Web Crypto API
-- **Key Management**: One key per user, generated on first login, stored in IndexedDB (never leaves browser)
+- **Key Management**: One key per Storyteller, generated on first login, stored in IndexedDB (never leaves browser)
 - **Ciphertext Format**: `base64(iv || ciphertext || authTag)` where IV = 12 bytes
+- **Narrative Persistence**: a Narrative (generated or own-words) is attached exactly once via `POST /api/events/{id}/narrative`; the generic event update does not accept `summary`, `status`, or provenance (`source_event_ids`) (ADR-0007)
 - **Graceful Degradation**: If decryption fails (e.g., missing key), the raw ciphertext is displayed rather than crashing
 
-### The Dance Flow Pattern (Meta-Story Generation)
+### The Dance Flow Pattern (Meta-story Generation)
 
-When combining multiple events into a meta-story, the backend cannot generate the narrative from encrypted DB data. Instead:
+When combining multiple Stories into a Meta-story, the backend cannot generate the Narrative from encrypted DB data. Instead:
+
+**Dance Flow** is a named implementation pattern, not a domain term; the domain vocabulary in `GLOSSARY.md` does not include it.
 
 ```mermaid
 sequenceDiagram
@@ -335,8 +377,8 @@ sequenceDiagram
     participant LLM as GPT-4o-mini
     participant DB as PostgreSQL
 
-    FE->>DB: SELECT events (ciphertext)
-    DB-->>FE: encrypted titles, summaries, transcripts
+    FE->>BE: GET stories (ciphertext)
+    BE-->>FE: encrypted Titles, Narratives, Transcripts
     FE->>Crypto: decrypt each field
     Crypto-->>FE: plaintext sources
     FE->>BE: POST /api/events/meta-generate {sources}
@@ -345,14 +387,21 @@ sequenceDiagram
     BE-->>FE: {title, summary} (plaintext)
     FE->>Crypto: encrypt(title), encrypt(summary)
     Crypto-->>FE: ciphertext
-    FE->>DB: INSERT new event (encrypted)
+    FE->>BE: POST /api/events (encrypted Title, draft)
+    BE-->>FE: new Story id
+    FE->>BE: POST /api/events/{id}/narrative (encrypted Narrative + provenance)
+    BE-->>FE: completed Story
 ```
 
 This **Dance Flow** ensures that:
-1. All events in the database remain consistently encrypted
-2. The LLM receives plaintext for coherent generation
-3. The result is encrypted before persistence
-4. No plaintext user content ever resides on the backend or in DB logs
+1. All Stories persisted in the database remain consistently encrypted
+2. The LLM receives plaintext in flight for coherent generation
+3. The result is encrypted in the browser before persistence, then attached once via `POST /api/events/{id}/narrative`
+4. No plaintext Storyteller content is persisted by the backend or captured in durable logs/traces; plaintext transits only in memory
+
+Meta-story Narratives use the same Generator-Reviewer loop as Captured Stories (D6). When the reviewer refuses the generated Meta-story Narrative, nothing is persisted: the Source Stories remain **Complete**, and the client may end with an **Own-Words Narrative** composed client-side from the decrypted Source Stories' Titles and Narratives.
+
+**Known gap:** audio recordings are stored as plaintext audio on the local volume and sent server-side to Whisper; audio-at-rest encryption is out of scope for now.
 
 ---
 
@@ -466,12 +515,26 @@ erDiagram
 ### Key Design Notes
 
 - **Auth Strategy**: Backend verifies Firebase ID tokens on every request via `firebase-admin` SDK. Database has no RLS (Row Level Security disabled); all data access is controlled by the API layer.
-- **User ID Type**: `users.id` stores Firebase UIDs (alphanumeric strings like `Qbx31ENEd5OyeFjscO7uNwkFm4U2`). All `user_id` foreign keys are TEXT to match.
+- **Storyteller ID Type**: `users.id` stores Firebase UIDs (alphanumeric strings like `Qbx31ENEd5OyeFjscO7uNwkFm4U2`). All `user_id` foreign keys are TEXT to match.
 - **Ciphertext Storage**: `events.title`, `events.summary`, and `audio_recordings.transcript` contain AES-256-GCM ciphertext in production
-- **Event Status**: `draft` (in-progress session) or `complete` (session ended, summary generated)
-- **Meta-Story Linking**: `events.source_event_ids` is a JSON array referencing parent events for combined narratives
-- **Trace Linking**: `events.trace_id` stores the LangFuse trace ID for end-to-end session observability
+- **Story Status**: `draft` (Captured Story still being told) or `complete` (Narrative produced, generated or own-words)
+- **Meta-story Linking**: `events.source_event_ids` is a JSON array referencing Source Stories for composed Narratives. It is persisted on attach and exposed on read. Every source must be owned, **Complete**, and have `created_at` strictly earlier than the Meta-story's `created_at` (ADR-0009). Equal timestamps are rejected. There is no runtime cycle guard; acyclicity follows from the creation-time rule.
+- **Trace Linking**: `events.trace_id` stores the LangFuse trace ID for Story-wide observability
 - **Client-Side Export**: ZIP export is generated entirely in the browser via JSZip. The frontend fetches audio blobs via `GET /api/events/{id}/recordings/{rid}/audio`, builds markdown from decrypted data, and assembles the ZIP client-side. No backend export endpoint exists.
+- **Relatives**: the `relatives` table exists but is not used by any Story flow (deferred).
+
+### Domain Model Alignment
+
+The vocabulary in `GLOSSARY.md` supersedes older terms. The code still uses `events`
+for Stories and `summary` for Narratives; UI files keep legacy names such as
+`EventDetailScreen` and `SummaryScreen`. The model decisions below are implemented:
+
+- **Narrative is read-only** (ADR-0001, ADR-0007): a Narrative is attached exactly once via `POST /api/events/{id}/narrative` while the Story is a Draft with no Narrative. The generic `PUT /api/events/{id}` rejects `summary`, `status`, and provenance (`source_event_ids`).
+- **Fail-closed and Own-Words** (ADR-0005, D5): after two retries an ungrounded generated Narrative is refused with `422 narrative_ungrounded` and metadata only, never returned or persisted. A Captured Story stays a Draft, and the Storyteller may **Leave as Draft** or **End with own words**, which attaches an **Own-Words Narrative** through the same write-once path. A failed Meta-story is not persisted and offers **Cancel** or **End with own words**.
+- **Meta-story Reviewer** (ADR-0005, D6): `meta_story_generator.py` runs the same Generator-Reviewer loop as Captured Stories. A refused Meta-story Narrative is not persisted; its Source Stories remain intact.
+- **Meta-story provenance is structured and sources are immutable** (ADR-0002, ADR-0009): `source_event_ids` is persisted on attach and exposed on read; each source must be owned, Complete, and created strictly earlier than the Meta-story. Provenance is write-once, and there is no runtime cycle guard because the creation-time rule makes composition acyclic by construction.
+- **Per-Story language**: Stories do not yet record the language they were told in; generation uses the Storyteller's current preference.
+- **Explicit Answer link**: Answers are matched to Follow-up Questions by `audio_url`, not by reference.
 
 ---
 
@@ -479,7 +542,7 @@ erDiagram
 
 ```mermaid
 graph TB
-    subgraph User["User (Android Chrome)"]
+    subgraph Storyteller["Storyteller (Android Chrome)"]
         A[PWA App]
     end
 
@@ -539,14 +602,14 @@ graph TB
 
 ### Authentication & Authorization
 
-- **Firebase Auth**: Users authenticate via email magic links or Google OAuth. No passwords to remember.
+- **Firebase Auth**: Storytellers authenticate via email magic links or Google OAuth. No passwords to remember.
 - **Firebase ID Token Validation**: Backend validates Firebase ID tokens on every request using `firebase-admin` SDK. Tokens are verified against Firebase's public keys.
 - **Admin Access**: Dashboard access controlled by comparing `current_user.email` against `ADMIN_EMAIL` environment variable.
 
 ### Data Protection
 
-- **Client-Side Encryption**: AES-256-GCM for all user-generated text. Keys never transmitted.
-- **API-Level Access Control**: All database access is controlled by the API layer which validates Firebase ID tokens before every operation. Ownership is enforced per endpoint (events and recordings are scoped to the authenticated user).
+- **Client-Side Encryption**: AES-256-GCM for all Storyteller-generated text. Keys never transmitted.
+- **API-Level Access Control**: All database access is controlled by the API layer which validates Firebase ID tokens before every operation. Ownership is enforced per endpoint (Stories and Recordings are scoped to the authenticated Storyteller).
 - **Private Storage**: Audio files are stored on a local Docker volume; all playback goes through authenticated streaming endpoints. The volume is not exposed directly to the internet.
 - **HTTPS Everywhere**: Production terminates TLS at Cloudflare and at Caddy on the VPS (Cloudflare Origin CA certificate).
 
@@ -583,25 +646,25 @@ All backend services use `structlog` for JSON-structured logging:
 
 ### LLM Tracing (LangFuse)
 
-LangFuse is fully integrated for production LLM observability. Every user session gets a trace that spans all LLM calls across requests.
+LangFuse is fully integrated for production LLM observability. Every Story capture gets a trace that spans all LLM calls across requests.
 
 ```mermaid
 graph TD
-    A[User taps Add Memory] --> B[start_trace story_session]
+    A[Storyteller taps Add Memory] --> B[start_trace story_session]
     B --> C[POST /api/events]
-    C --> D[Event created with trace_id]
+    C --> D[Story created with trace_id]
     D --> E[Recording + Transcription]
     E --> F[start_span transcription]
     F --> G[log_generation Whisper]
     G --> H[Token usage + cost logged]
-    E --> I[Interview Loop]
+    E --> I[Follow-up Loop]
     I --> J[start_span transcript_analysis]
     J --> K[log_generation GPT-4o-mini]
     K --> L[Token usage + cost logged]
     I --> M[start_span follow_up_question]
     M --> N[log_generation GPT-4o-mini]
     N --> O[Token usage + cost logged]
-    E --> P[Session Completion]
+    E --> P[Story Completion]
     P --> Q[start_span summary_generation]
     Q --> R[log_generation x6 summary, validate, retry, title, time_anchor]
     R --> S[Token usage + cost logged per sub-call]
@@ -613,8 +676,8 @@ graph TD
 
 #### Trace Architecture
 
-- **Trace Scope**: One trace per user session. `trace_id` is stored in `events.trace_id` and propagated across all subsequent requests for that event.
-- **Spans**: Each major operation (transcription, analysis, follow-up, summary generation) creates a named span under the trace.
+- **Trace Scope**: One trace per Story capture. `trace_id` is stored in `events.trace_id` and propagated across all subsequent requests for that Story.
+- **Spans**: Each major operation (transcription, analysis, follow-up, Narrative generation) creates a named span under the trace.
 - **Generations**: Every individual LLM call is logged as a generation with prompt preview, completion preview, model name, and metadata.
 
 #### Token Usage & Cost Tracking
@@ -644,7 +707,7 @@ log_generation(
 
 #### Context Propagation
 
-`trace_ctx` and `span_ctx` are stored as Python `ContextVar`s. Route handlers read `trace_id` from the event row and call `set_trace_context()` so services automatically attach to the correct trace without explicit parameter passing.
+`trace_ctx` and `span_ctx` are stored as Python `ContextVar`s. Route handlers read `trace_id` from the Story row and call `set_trace_context()` so services automatically attach to the correct trace without explicit parameter passing.
 
 ### Evaluation Framework
 
@@ -652,14 +715,14 @@ A dedicated evaluation pipeline measures AI output quality:
 
 | Metric | Description |
 |--------|-------------|
-| **Factual Accuracy** | Does the summary contain only facts from the source? |
-| **Coherence** | Is the narrative flowing and well-structured? |
+| **Factual Accuracy** | Does the Narrative contain only facts from the source? |
+| **Coherence** | Is the Narrative flowing and well-structured? |
 | **Completeness** | Are key events and details included? |
 | **Overall Score** | Aggregate quality metric |
 
 ```mermaid
 flowchart LR
-    A[Summary/Meta-Story<br/>Generated] --> B{Eval Enabled?}
+    A[Narrative / Meta-story<br/>Generated] --> B{Eval Enabled?}
     B -->|Yes<br/>10% sample| C[LLM Evaluator]
     C -->|scores| D[Store in<br/>evaluation_results]
     D --> E[Dashboard Screen]
@@ -668,10 +731,10 @@ flowchart LR
 ```
 
 - **Sampling**: Configurable via `EVAL_SAMPLE_RATE` (default 10%)
-- **Storage**: `evaluation_results` table linked to events
+- **Storage**: `evaluation_results` table linked to Stories
 - **LangFuse Scores**: Evaluation scores are attached directly to traces via `log_score()`:
-  - Summary evals: `factual_accuracy`, `coherence`, `completeness`, `overall_score`
-  - Question evals: `question_relevance`, `question_specificity`, `question_open_endedness`, `question_diversity`, `question_expected_richness`
+  - Narrative Evaluations: `factual_accuracy`, `coherence`, `completeness`, `overall_score`
+  - Question Evaluations: `question_relevance`, `question_specificity`, `question_open_endedness`, `question_diversity`, `question_expected_richness`
 - **Dashboard**: Admin-only endpoint (`/api/evaluations/dashboard`) with aggregate statistics
 - **Evaluator Model**: Separate LLM call with structured scoring rubric
 
@@ -681,13 +744,14 @@ flowchart LR
 
 | Extension | Description | Status |
 |-----------|-------------|--------|
-| **i18n / Polish UI** | Full Polish translation of UI labels and AI prompts | **Implemented** — Polish (pl) and English (en) with 188 translation keys per locale |
-| **Wikipedia Context Enrichment** | Query historical facts for event timeframe (world + Poland-specific) | Stretch goal — deferred |
+| **i18n / Polish UI** | Full Polish translation of UI labels and AI prompts | **Implemented**: Polish (pl) and English (en) with 188 translation keys per locale |
+| **Per-Story Language** | Persist the language each Story was told in, instead of using the Storyteller's current preference | Planned |
+| **Wikipedia Context Enrichment** | Query historical facts for story timeframe (world + Poland-specific) | Stretch goal, deferred |
 | **Photo Upload Integration** | Upload photos to spark memories | Out of scope for v1 |
 | **Offline Mode** | Queue recordings when offline, sync when connected | Out of scope for v1 |
 | **Family Sharing** | Invite family members to view timeline | Out of scope for v1 |
 | **Push Notifications** | Gentle reminders to record a memory | Out of scope for v1 |
-| **Relative Date Parsing** | "When I was 10" → compute from birth_date | Deferred — basic numeric parsing covers 80% |
+| **Relative Date Parsing** | "When I was 10" → compute from birth_date | Deferred; basic numeric parsing covers 80% |
 
 ---
 
@@ -697,25 +761,26 @@ flowchart LR
 |----------|--------|------|-------------|
 | `/health` | GET | No | Deployment health check |
 | `/health/ready` | GET | No | Readiness including DB connectivity |
-| `/auth/me` | GET | Yes | Current authenticated user |
-| `/api/users/me` | GET/PUT | Yes | User profile CRUD |
-| `/api/users/me/relatives` | POST/DELETE | Yes | Relatives management |
-| `/api/events` | GET/POST | Yes | List / create events |
-| `/api/events/{id}` | GET/DELETE | Yes | Event details / delete |
-| `/api/events/{id}/complete` | POST | Yes | End session, generate summary |
+| `/auth/me` | GET | Yes | Current authenticated Storyteller |
+| `/api/users/me` | GET/PUT | Yes | Storyteller profile CRUD |
+| `/api/users/me/relatives` | POST/DELETE | Yes | Relatives management (deferred) |
+| `/api/events` | GET/POST | Yes | List / create Stories |
+| `/api/events/{id}` | GET/DELETE | Yes | Story details (with Recordings and ordered Follow-up Questions) / delete |
+| `/api/events/{id}/narrative` | POST | Yes | Attach a Narrative once (generated or own-words) |
+| `/api/events/{id}/complete` | POST | Yes | End the interview, generate Narrative (returns plaintext for client-side encryption) |
 | `/api/events/{id}/recordings` | POST | Yes | Upload audio + transcribe |
 | `/api/events/{id}/recordings/{rid}/audio` | GET | Yes | Stream audio playback |
-| `/api/events/{id}/analyze` | POST | Yes | Analyze transcript |
-| `/api/events/{id}/follow-up` | POST | Yes | Generate follow-up question |
-| `/api/events/{id}/questions` | POST | Yes | Store follow-up question |
-| `/api/events/recordings/{id}/transcribe` | POST | Yes | Retry transcription for recording |
-| `/api/events/recordings/{id}/transcript` | PUT | Yes | Update encrypted transcript |
+| `/api/events/{id}/analyze` | POST | Yes | Analyze Transcript |
+| `/api/events/{id}/follow-up` | POST | Yes | Generate Follow-up Question |
+| `/api/events/{id}/questions` | POST | Yes | Store Follow-up Question |
+| `/api/events/recordings/{id}/transcribe` | POST | Yes | Retry transcription for Recording |
+| `/api/events/recordings/{id}/transcript` | PUT | Yes | Update encrypted Transcript |
 | `/api/users/me/language` | PUT | Yes | Update preferred language |
-| `/api/events/meta-generate` | POST | Yes | Generate meta-story from sources |
+| `/api/events/meta-generate` | POST | Yes | Generate Meta-story from Source Stories |
 | `/api/tts/generate` | POST | Yes | Generate speech (streaming) |
 | `/api/evaluations/dashboard` | GET | Admin | Evaluation statistics |
 | `/api/evaluations/scores` | POST | Yes | Store evaluation scores |
 
 ---
 
-*Document version: 2.0 | Last updated: 2026-07-30*
+*Document version: 2.2 | Last updated: 2026-12-01*

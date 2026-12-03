@@ -28,7 +28,7 @@ async def transcribe_audio_url(
     return await transcribe_audio_data(audio_content, language)
 
 
-@observe(as_type="generation")
+@observe(as_type="generation", capture_input=False, capture_output=False)
 async def transcribe_audio_data(
     audio_data: bytes,
     language: str = "pl",

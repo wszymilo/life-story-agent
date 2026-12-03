@@ -1,4 +1,57 @@
-import { fetchApi, fetchJson } from './api'
+import { ApiError, fetchApi, fetchJson } from './api'
+
+export interface NarrativeUngroundedDetail {
+  code: 'narrative_ungrounded'
+  attempts: number
+  retries: number
+  material:
+    | { transcripts: number; answers: number }
+    | { sources: number }
+  reason: string
+  suggested_title: string
+  suggested_time_anchor: string | null
+}
+
+/** Refusal returned when a generated Narrative cannot be grounded. */
+export class NarrativeUngroundedError extends Error {
+  readonly detail: NarrativeUngroundedDetail
+
+  constructor(detail: NarrativeUngroundedDetail) {
+    super('Narrative ungrounded')
+    this.name = 'NarrativeUngroundedError'
+    this.detail = detail
+  }
+}
+
+function isNarrativeUngroundedDetail(
+  value: unknown
+): value is NarrativeUngroundedDetail {
+  if (typeof value !== 'object' || value === null) return false
+  const detail = value as Record<string, unknown>
+  const material = detail.material
+  if (typeof material !== 'object' || material === null) return false
+  const counts = material as Record<string, unknown>
+  const hasCapturedMaterial =
+    typeof counts.transcripts === 'number' && typeof counts.answers === 'number'
+  const hasSourceMaterial = typeof counts.sources === 'number'
+  return (
+    detail.code === 'narrative_ungrounded' &&
+    typeof detail.attempts === 'number' &&
+    typeof detail.retries === 'number' &&
+    typeof detail.reason === 'string' &&
+    typeof detail.suggested_title === 'string' &&
+    (detail.suggested_time_anchor === null ||
+      typeof detail.suggested_time_anchor === 'string') &&
+    (hasCapturedMaterial || hasSourceMaterial)
+  )
+}
+
+function convertNarrativeRefusal(error: unknown): never {
+  if (error instanceof ApiError && isNarrativeUngroundedDetail(error.detail)) {
+    throw new NarrativeUngroundedError(error.detail)
+  }
+  throw error
+}
 
 export interface RecordingError extends Error {
   audioUrl?: string
@@ -10,6 +63,21 @@ export interface CreateEventInput {
   time_anchor?: string
   time_anchor_date?: string
   place?: string
+}
+
+export interface UpdateEventInput {
+  title?: string
+  time_anchor?: string
+  time_anchor_date?: string
+  place?: string
+}
+
+export interface AttachNarrativeInput {
+  title: string
+  summary: string
+  time_anchor?: string | null
+  time_anchor_date?: string | null
+  source_event_ids?: string[]
 }
 
 export interface EventData {
@@ -39,6 +107,12 @@ export interface AudioRecording {
   detail?: string
 }
 
+export interface RetryTranscriptionResponse {
+  recording_id: string
+  event_id: string
+  transcript: string
+}
+
 export async function createEvent(data: CreateEventInput): Promise<EventData> {
   return fetchJson<EventData>('/api/events', {
     method: 'POST',
@@ -51,9 +125,20 @@ export async function getEvent(eventId: string): Promise<EventData> {
   return fetchJson<EventData>(`/api/events/${eventId}`)
 }
 
-export async function updateEvent(eventId: string, data: Partial<EventData>): Promise<EventData> {
+export async function updateEvent(eventId: string, data: UpdateEventInput): Promise<EventData> {
   return fetchJson<EventData>(`/api/events/${eventId}`, {
     method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}
+
+export async function attachNarrative(
+  eventId: string,
+  data: AttachNarrativeInput
+): Promise<EventData> {
+  return fetchJson<EventData>(`/api/events/${eventId}/narrative`, {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
@@ -117,10 +202,11 @@ export async function updateRecordingTranscript(
   })
 }
 
-export async function retryTranscribe(recordingId: string): Promise<AudioRecording> {
-  return fetchJson<AudioRecording>(`/api/events/recordings/${recordingId}/transcribe`, {
-    method: 'POST',
-  })
+export async function retryTranscribe(recordingId: string): Promise<RetryTranscriptionResponse> {
+  return fetchJson<RetryTranscriptionResponse>(
+    `/api/events/recordings/${recordingId}/transcribe`,
+    { method: 'POST' }
+  )
 }
 
 export interface CompletedEvent {
@@ -141,11 +227,15 @@ export async function completeEvent(
   transcripts: string[],
   questionsAndAnswers: QuestionAnswer[]
 ): Promise<CompletedEvent> {
-  return fetchJson<CompletedEvent>(`/api/events/${eventId}/complete`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ transcripts, questions_and_answers: questionsAndAnswers }),
-  })
+  try {
+    return await fetchJson<CompletedEvent>(`/api/events/${eventId}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcripts, questions_and_answers: questionsAndAnswers }),
+    })
+  } catch (error) {
+    return convertNarrativeRefusal(error)
+  }
 }
 
 export interface MetaStorySource {
@@ -167,9 +257,13 @@ export interface MetaStoryResult {
 }
 
 export async function generateMetaStory(sources: MetaStorySource[]): Promise<MetaStoryResult> {
-  return fetchJson<MetaStoryResult>('/api/events/meta-generate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sources }),
-  })
+  try {
+    return await fetchJson<MetaStoryResult>('/api/events/meta-generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sources }),
+    })
+  } catch (error) {
+    return convertNarrativeRefusal(error)
+  }
 }

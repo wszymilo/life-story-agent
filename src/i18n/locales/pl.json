@@ -78,13 +78,22 @@
     "recordFirst": "Nagraj pierwsze wspomnienie",
     "combineButton": "Połącz {{count}} historie",
     "combining": "Łączymy...",
+    "combineError": "Nie udało się teraz połączyć tych historii. Spróbuj ponownie.",
     "addMemory": "Dodaj nowe wspomnienie",
     "adminDashboard": "Panel administracyjny",
     "languageError": "Nie udało się zmienić języka",
     "logoutConfirmTitle": "Wyloguj się",
     "logoutConfirmMessage": "Czy na pewno chcesz się wylogować?",
     "loadingMemories": "Ładujemy wspomnienia...",
-    "loadError": "Nie udało się załadować wspomnień"
+    "loadError": "Nie udało się załadować wspomnień",
+    "refused": {
+      "heading": "Nie udało się bezpiecznie połączyć tych historii",
+      "message": "Próbowaliśmy kilka razy, ale połączona historia nie mogła pozostać wierna Twoim słowom. Twoje historie źródłowe są bezpieczne. Możesz anulować albo zakończyć nową historię własnymi słowami, dokładnie tak, jak ją opowiedziałaś.",
+      "endWithOwnWords": "Zakończ moimi własnymi słowami",
+      "assembling": "Przygotowujemy Twoje własne słowa...",
+      "assemblyError": "Nie udało się dokończyć historii. Spróbuj ponownie.",
+      "fallbackTitle": "Moja historia"
+    }
   },
   "recording": {
     "title": "Opowiedz swoją historię",
@@ -137,7 +146,20 @@
     "playing": "Odtwarzamy...",
     "saveAndContinue": "Zapisz i przejdź do osi czasu",
     "playbackError": "Odtwarzanie nie powiodło się",
-    "generateError": "Nie udało się wygenerować audio"
+    "generateError": "Nie udało się wygenerować audio",
+    "ownWordsBadge": "Własnymi słowami opowiadającej",
+    "ownWordsFallbackTitle": "Moja historia",
+    "questionLabel": "P:",
+    "answerLabel": "O:",
+    "refused": {
+      "title": "Zadbajmy o Twoją historię",
+      "heading": "Nie udało się bezpiecznie opowiedzieć tej historii",
+      "message": "Próbowaliśmy kilka razy, ale nie udało się napisać jej tak, aby pozostała wierna Twoim słowom. Twoje nagrania są bezpieczne. Możesz zostawić historię jako wersję roboczą albo zakończyć ją własnymi słowami, dokładnie tak, jak ją opowiedziałaś.",
+      "leaveAsDraft": "Zostaw jako wersję roboczą",
+      "endWithOwnWords": "Zakończ moimi własnymi słowami",
+      "assembling": "Przygotowujemy Twoje własne słowa...",
+      "assemblyError": "Nie udało się dokończyć historii. Spróbuj ponownie."
+    }
   },
   "eventDetail": {
     "draftBadge": "Wersja robocza",
@@ -151,7 +173,8 @@
     "loadError": "Nie udało się załadować wydarzenia",
     "notFound": "Nie znaleziono wydarzenia",
     "playError": "Nie udało się odtworzyć nagrania",
-    "backToTimeline": "Wróć do osi czasu"
+    "backToTimeline": "Wróć do osi czasu",
+    "sourceStoriesTitle": "Historie źródłowe"
   },
   "dashboard": {
     "title": "Panel ewaluacji",
@@ -182,6 +205,7 @@
   "export": {
     "summary": "Podsumowanie",
     "recordings": "Nagrania",
+    "ownWords": "Własnymi słowami opowiadającej",
     "exportedFrom": "Wyeksportowano z aplikacji Wspomnienia",
     "untitledStory": "Historia bez tytułu"
   }

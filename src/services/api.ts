@@ -23,23 +23,38 @@ export async function fetchApi(
   })
 }
 
+/** An HTTP error carrying the response status and decoded `detail` payload. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly detail: unknown
+
+  constructor(message: string, status: number, detail: unknown) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.detail = detail
+  }
+}
+
+function detailMessage(detail: unknown, status: number): string {
+  if (Array.isArray(detail)) {
+    return detail
+      .map((e: { msg?: string } | string) => {
+        if (typeof e === 'string') return e
+        return e.msg || String(e)
+      })
+      .join('; ')
+  }
+  if (typeof detail === 'string') return detail
+  return `Request failed: ${status}`
+}
+
 export async function fetchJson<T>(url: string, options: RequestInit = {}): Promise<T> {
   const response = await fetchApi(url, options)
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
     const detail = data.detail
-    let message: string
-    if (Array.isArray(detail)) {
-      message = detail.map((e: { msg?: string } | string) => {
-        if (typeof e === 'string') return e
-        return e.msg || String(e)
-      }).join('; ')
-    } else if (typeof detail === 'string') {
-      message = detail
-    } else {
-      message = `Request failed: ${response.status}`
-    }
-    throw new Error(message)
+    throw new ApiError(detailMessage(detail, response.status), response.status, detail)
   }
   return response.json()
 }

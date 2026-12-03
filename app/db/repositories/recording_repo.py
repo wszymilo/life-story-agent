@@ -6,13 +6,18 @@ class RecordingRepository:
     def __init__(self, pool: asyncpg.Pool):
         self.pool = pool
 
-    async def fetch_by_event(self, event_id: str) -> list[dict[str, Any]]:
+    async def _fetch_rows(self, sql: str, *params: Any) -> list[dict[str, Any]]:
+        """Run a query and return its rows as dictionaries."""
         async with self.pool.acquire() as conn:
-            rows = await conn.fetch(
-                "SELECT * FROM audio_recordings WHERE event_id = $1 ORDER BY sequence_order",
-                event_id,
-            )
+            rows = await conn.fetch(sql, *params)
             return [dict(r) for r in rows]
+
+    async def fetch_by_event(self, event_id: str) -> list[dict[str, Any]]:
+        """Return a Story's Recordings in sequence order."""
+        return await self._fetch_rows(
+            "SELECT * FROM audio_recordings WHERE event_id = $1 ORDER BY sequence_order",
+            event_id,
+        )
 
     async def fetch_by_id(self, recording_id: str) -> dict[str, Any] | None:
         async with self.pool.acquire() as conn:
@@ -62,6 +67,19 @@ class RecordingRepository:
                 event_id,
             )
             return (val + 1) if val is not None else 1
+
+    async def fetch_questions_by_event(
+        self, event_id: str, user_id: str
+    ) -> list[dict[str, Any]]:
+        """Return the owned Story's Follow-up Questions in sequence order."""
+        return await self._fetch_rows(
+            """SELECT fq.* FROM follow_up_questions fq
+               JOIN events e ON e.id = fq.event_id
+               WHERE fq.event_id = $1 AND e.user_id = $2
+               ORDER BY fq.sequence_order""",
+            event_id,
+            user_id,
+        )
 
     async def fetch_unanswered_question(self, event_id: str) -> dict[str, Any] | None:
         async with self.pool.acquire() as conn:

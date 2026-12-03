@@ -178,6 +178,7 @@ async def create_question(
     question_data = {
         "event_id": event_id_str,
         "question_text": body.question_text,
+        "question_type": body.question_type,
         "sequence_order": sequence_order,
         "was_answered": False,
     }
@@ -187,6 +188,7 @@ async def create_question(
     return {
         "id": result["id"],
         "question_text": body.question_text,
+        "question_type": result["question_type"],
         "sequence_order": sequence_order,
         "was_answered": False,
         "created_at": result["created_at"],

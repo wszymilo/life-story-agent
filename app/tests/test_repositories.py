@@ -95,6 +95,91 @@ class TestEventRepository:
 
         assert result == "trace-123"
 
+    @pytest.mark.asyncio
+    async def test_attach_narrative_returns_completed_row(self, mock_pool):
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        completed = {
+            "id": "evt-1",
+            "status": "complete",
+            "summary": "ciphertext",
+            "source_event_ids": "[]",
+        }
+        conn.fetchrow = AsyncMock(return_value=completed)
+
+        repo = EventRepository(mock_pool)
+        result = await repo.attach_narrative(
+            "evt-1",
+            "usr-1",
+            {
+                "title": "enc-title",
+                "summary": "enc-narrative",
+                "time_anchor": "Spring 1945",
+                "time_anchor_date": None,
+                "source_event_ids": ["evt-a", "evt-b"],
+            },
+        )
+
+        assert result == completed
+        sql, *args = conn.fetchrow.call_args[0]
+        assert "status = 'draft'" in sql
+        assert "summary IS NULL" in sql
+        assert "user_id = $2" in sql
+        assert args[0] == "evt-1"
+        assert args[1] == "usr-1"
+        assert args[6] == '["evt-a", "evt-b"]'
+
+    @pytest.mark.asyncio
+    async def test_attach_narrative_returns_none_when_no_row_matches(self, mock_pool):
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        conn.fetchrow = AsyncMock(return_value=None)
+
+        repo = EventRepository(mock_pool)
+        result = await repo.attach_narrative(
+            "evt-1",
+            "usr-1",
+            {
+                "title": "enc-title",
+                "summary": "enc-narrative",
+                "time_anchor": None,
+                "time_anchor_date": None,
+                "source_event_ids": [],
+            },
+        )
+
+        assert result is None
+
+
+class TestFetchByIds:
+    @pytest.mark.asyncio
+    async def test_fetch_by_ids_is_owner_scoped_and_parameterized(self, mock_pool):
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        rows = [
+            {"id": "evt-a", "user_id": "usr-1", "status": "complete"},
+            {"id": "evt-b", "user_id": "usr-1", "status": "complete"},
+        ]
+        conn.fetch = AsyncMock(return_value=rows)
+
+        repo = EventRepository(mock_pool)
+        result = await repo.fetch_by_ids(["evt-a", "evt-b"], "usr-1")
+
+        assert result == rows
+        sql, ids, user_id = conn.fetch.call_args[0]
+        assert "ANY($1" in sql
+        assert "user_id = $2" in sql
+        assert ids == ["evt-a", "evt-b"]
+        assert user_id == "usr-1"
+
+    @pytest.mark.asyncio
+    async def test_fetch_by_ids_empty_does_not_query(self, mock_pool):
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        conn.fetch = AsyncMock()
+
+        repo = EventRepository(mock_pool)
+        result = await repo.fetch_by_ids([], "usr-1")
+
+        assert result == []
+        conn.fetch.assert_not_called()
+
 
 class TestUserRepository:
     @pytest.mark.asyncio
@@ -150,6 +235,29 @@ class TestRecordingRepository:
 
         assert result is not None
         assert result["id"] == "q-1"
+
+    @pytest.mark.asyncio
+    async def test_fetch_questions_by_event_orders_by_sequence(self, mock_pool):
+        """Questions come back in sequence order and scoped to the owner."""
+        conn = mock_pool.acquire.return_value.__aenter__.return_value
+        rows = [
+            {"id": "q-1", "event_id": "evt-1", "sequence_order": 1},
+            {"id": "q-2", "event_id": "evt-1", "sequence_order": 2},
+        ]
+        conn.fetch = AsyncMock(return_value=rows)
+
+        repo = RecordingRepository(mock_pool)
+        result = await repo.fetch_questions_by_event("evt-1", "usr-1")
+
+        assert result == rows
+        sql, event_id, user_id = conn.fetch.call_args[0]
+        assert "FROM follow_up_questions" in sql
+        assert "e.id = fq.event_id" in sql
+        assert "fq.event_id = $1" in sql
+        assert "e.user_id = $2" in sql
+        assert "ORDER BY fq.sequence_order" in sql
+        assert event_id == "evt-1"
+        assert user_id == "usr-1"
 
 
 class TestEvaluationRepository:

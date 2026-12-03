@@ -112,11 +112,11 @@ export function RecordingScreen() {
     setError('')
 
     try {
-      const recording = await retryTranscribe(recordingId)
-      if (recording.transcript) {
-        const encryptedTranscript = await encrypt(recording.transcript, key)
-        await updateRecordingTranscript(recording.id, encryptedTranscript)
-        setTranscript(recording.transcript)
+      const result = await retryTranscribe(recordingId)
+      if (result.transcript) {
+        const encryptedTranscript = await encrypt(result.transcript, key)
+        await updateRecordingTranscript(result.recording_id, encryptedTranscript)
+        setTranscript(result.transcript)
         setState('complete')
         setError('')
       }

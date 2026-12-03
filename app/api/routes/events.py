@@ -19,6 +19,8 @@ from api.schemas.event import (
     EventUpdate,
     EventWithRecordingsResponse,
     MetaGenerateRequest,
+    NarrativeAttachRequest,
+    RetryTranscriptionResponse,
     TranscriptUpdateRequest,
 )
 from api.utils import (
@@ -32,6 +34,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Re
 from fastapi.responses import Response
 from services.event_completion import complete_event_session
 from services.meta_story_generator import generate_meta_story
+from services.narrative_attach import attach_narrative_to_story
+from services.narrative_errors import NarrativeUngroundedError
 from services.recording_orchestrator import add_recording_to_event
 from services.transcription import transcribe_audio_url
 
@@ -98,8 +102,20 @@ async def get_event(
     if not event_data:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
     recordings = await recording_repo.fetch_by_event(event_id_str)
-    logger.info("get_event_response", event_id=str(event_id), recordings_count=len(recordings))
-    return {**event_data, "recordings": recordings}
+    follow_up_questions = await recording_repo.fetch_questions_by_event(
+        event_id_str, str(current_user.id)
+    )
+    logger.info(
+        "get_event_response",
+        event_id=str(event_id),
+        recordings_count=len(recordings),
+        follow_up_questions_count=len(follow_up_questions),
+    )
+    return {
+        **event_data,
+        "recordings": recordings,
+        "follow_up_questions": follow_up_questions,
+    }
 
 
 @router.put("/{event_id}", response_model=EventResponse)
@@ -123,6 +139,27 @@ async def update_event(
     await event_repo.update(str(event_id), update_data)
     event_data = await event_repo.fetch_by_id(str(event_id), str(current_user.id))
     return event_data
+
+
+@router.post("/{event_id}/narrative", response_model=EventResponse)
+async def attach_narrative(
+    request: Request,
+    event_id: uuid.UUID,
+    body: NarrativeAttachRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    event_repo: EventRepository = Depends(get_event_repo),
+):
+    """Attach an encrypted Narrative to an owned Draft Story exactly once."""
+    return await attach_narrative_to_story(
+        event_repo,
+        event_id=str(event_id),
+        user_id=str(current_user.id),
+        title=body.title,
+        summary=body.summary,
+        time_anchor=body.time_anchor,
+        time_anchor_date=body.time_anchor_date,
+        source_event_ids=[str(source_id) for source_id in body.source_event_ids or []],
+    )
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -242,7 +279,8 @@ async def add_recording(
 
 
 @router.post(
-    "/recordings/{recording_id}/transcribe", response_model=AudioRecordingResponse
+    "/recordings/{recording_id}/transcribe",
+    response_model=RetryTranscriptionResponse,
 )
 async def retry_transcribe(
     request: Request,
@@ -284,9 +322,11 @@ async def retry_transcribe(
             detail=f"Transcription failed: {str(e)}",
         )
 
-    await recording_repo.update_transcript(str(recording_id), transcript)
-    updated = await recording_repo.fetch_by_id(str(recording_id))
-    return updated
+    return {
+        "recording_id": recording["id"],
+        "event_id": recording["event_id"],
+        "transcript": transcript,
+    }
 
 
 @router.put("/recordings/{recording_id}/transcript", response_model=AudioRecordingResponse)
@@ -393,15 +433,21 @@ async def generate_meta_story_endpoint(
                         sources=req.sources,
                         language=user_language,
                     )
+                except NarrativeUngroundedError as e:
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                        detail=e.to_detail(),
+                    )
                 except ValueError as e:
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail=str(e),
                     )
                 except Exception as e:
+                    logger.error("meta_story_generation_failed", error_type=type(e).__name__)
                     raise HTTPException(
                         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                        detail=f"Failed to generate meta-story: {str(e)}",
+                        detail="Meta-story generation failed",
                     )
 
                 meta_trace_id = langfuse_client.get_current_trace_id()
@@ -411,15 +457,21 @@ async def generate_meta_story_endpoint(
                 sources=req.sources,
                 language=user_language,
             )
+        except NarrativeUngroundedError as e:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=e.to_detail(),
+            )
         except ValueError as e:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=str(e),
             )
         except Exception as e:
+            logger.error("meta_story_generation_failed", error_type=type(e).__name__)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Failed to generate meta-story: {str(e)}",
+                detail="Meta-story generation failed",
             )
         meta_trace_id = None
 

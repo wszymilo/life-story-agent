@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { getAuthHeader, fetchApi } from './api'
+import { getAuthHeader, fetchApi, fetchJson, ApiError } from './api'
 import { createFetchMock, createErrorResponse, mockFetch } from '../test/fetch-mock'
 
 vi.stubGlobal('fetch', mockFetch)
@@ -53,6 +53,64 @@ describe('api service', () => {
 
       expect(response.ok).toBe(false)
       expect(response.status).toBe(500)
+    })
+  })
+
+  describe('fetchJson', () => {
+    it('returns the decoded body on success', async () => {
+      mockFetch.mockResolvedValueOnce(
+        createFetchMock({ json: () => Promise.resolve({ id: 'evt-1' }) })
+      )
+
+      await expect(fetchJson('/api/test')).resolves.toEqual({ id: 'evt-1' })
+    })
+
+    it('throws ApiError carrying status and detail', async () => {
+      mockFetch.mockResolvedValueOnce(
+        createFetchMock({
+          ok: false,
+          status: 409,
+          statusText: 'Conflict',
+          json: () => Promise.resolve({ detail: 'Already attached' }),
+        })
+      )
+
+      let caught: unknown
+      try {
+        await fetchJson('/api/test')
+      } catch (error) {
+        caught = error
+      }
+
+      expect(caught).toBeInstanceOf(ApiError)
+      expect((caught as ApiError).status).toBe(409)
+      expect((caught as ApiError).detail).toBe('Already attached')
+      expect((caught as ApiError).message).toBe('Already attached')
+    })
+
+    it('joins validation detail messages into the ApiError message', async () => {
+      mockFetch.mockResolvedValueOnce(
+        createFetchMock({
+          ok: false,
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          json: () =>
+            Promise.resolve({ detail: [{ msg: 'first' }, { msg: 'second' }] }),
+        })
+      )
+
+      let caught: unknown
+      try {
+        await fetchJson('/api/test')
+      } catch (error) {
+        caught = error
+      }
+
+      expect((caught as ApiError).message).toBe('first; second')
+      expect((caught as ApiError).detail).toEqual([
+        { msg: 'first' },
+        { msg: 'second' },
+      ])
     })
   })
 })
