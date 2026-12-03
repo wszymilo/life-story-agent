@@ -267,6 +267,10 @@ sequenceDiagram
     end
 ```
 
+The follow-up loop runs 0-N times and ends only when the Storyteller taps **End the
+interview**. Answering the last stored Follow-up Question asks for the next one; the
+client never completes the interview on its own.
+
 ---
 
 ## 5. Generator-Reviewer Pattern
@@ -296,7 +300,7 @@ flowchart TD
 1. **Generator** (`_generate_summary_text`): Creates a flowing Narrative from Transcripts and Answers using a biographer system prompt. Language-aware (Polish by default).
 2. **Reviewer** (`_validate_grounding`): Uses GPT-4o-mini with **structured outputs** (`response_format=GroundingValidation`) to validate that every claim in the Narrative has a source in the Transcript. Checks for hallucinations, distortions, and missing key facts.
 3. **Retry Loop**: If the reviewer rejects the Narrative, the feedback is passed to a regenerator with a corrected prompt. Maximum 2 retries. The retry ladder is unchanged; no special "third strategy" prompt is added.
-4. **Title Extraction**: A separate LLM call generates a 3-8 word Title from the validated Narrative. For an Own-Words Narrative, Title and Time Anchor are derived from the verbatim material instead.
+4. **Title Extraction**: A separate LLM call generates a 3-8 word Title from the validated Narrative. A Storyteller-defined Title always wins: the generated Title is used only when the Story has no Title. For an Own-Words Narrative, Title and Time Anchor are derived from the verbatim material instead.
 5. **Time Anchor Extraction**: Another LLM call extracts the primary date for Timeline sorting (e.g., "1956" → `1956-01-01`). If extraction fails, the Time Anchor is unknown.
 6. **Fail-closed**: After two retries an ungrounded generated Narrative is refused: it is never returned or persisted. The endpoint responds `422` with code `narrative_ungrounded` and metadata only (attempts, retry count, material counts, coarse reason). The Story stays Draft. The Storyteller is offered two actions: **Leave as Draft** (Captured Stories only; the Story remains on the Timeline and can be continued through the normal draft flow) or **End with own words**, which produces an **Own-Words Narrative** grounded by construction and attaches it through ADR-0007 (for a Captured Story: the main Transcript followed by the Question/Answer pairs; for a Meta-story: the Source Stories' Titles and Narratives, decrypted client-side). A failed Meta-story is not persisted; its Source Stories remain intact, and the client offers **Cancel** or **End with own words**.
 

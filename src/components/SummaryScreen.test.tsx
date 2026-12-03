@@ -465,4 +465,71 @@ describe('SummaryScreen', () => {
       { timeout: 2000 }
     )
   })
+
+  it('keeps the Storyteller-defined title when generation succeeds', async () => {
+    const eventFixture = {
+      id: 'evt-1',
+      title: 'enc:My Own Title',
+      summary: null,
+      status: 'draft',
+      recordings: [],
+      follow_up_questions: [],
+    }
+    mockGetEvent.mockResolvedValue(eventFixture)
+    mockGetEventWithQuestions.mockResolvedValue(eventFixture)
+    mockCompleteEvent.mockResolvedValueOnce({
+      id: 'evt-1',
+      title: 'Generated Title',
+      summary: 'Narrative text',
+      status: 'complete',
+      time_anchor_date: null,
+    })
+
+    render(<SummaryScreen />)
+
+    await waitFor(
+      () => {
+        expect(mockAttachNarrative).toHaveBeenCalledWith('evt-1', {
+          title: 'enc:My Own Title',
+          summary: 'enc:Narrative text',
+          time_anchor_date: null,
+        })
+      },
+      { timeout: 2000 }
+    )
+    expect(await screen.findByText('My Own Title')).toBeInTheDocument()
+  })
+
+  it('uses the generated title when the story has none', async () => {
+    const eventFixture = {
+      id: 'evt-1',
+      title: null,
+      summary: null,
+      status: 'draft',
+      recordings: [],
+      follow_up_questions: [],
+    }
+    mockGetEvent.mockResolvedValue(eventFixture)
+    mockGetEventWithQuestions.mockResolvedValue(eventFixture)
+    mockCompleteEvent.mockResolvedValueOnce({
+      id: 'evt-1',
+      title: 'Generated Title',
+      summary: 'Narrative text',
+      status: 'complete',
+      time_anchor_date: null,
+    })
+
+    render(<SummaryScreen />)
+
+    await waitFor(
+      () => {
+        expect(mockAttachNarrative).toHaveBeenCalledWith('evt-1', {
+          title: 'enc:Generated Title',
+          summary: 'enc:Narrative text',
+          time_anchor_date: null,
+        })
+      },
+      { timeout: 2000 }
+    )
+  })
 })

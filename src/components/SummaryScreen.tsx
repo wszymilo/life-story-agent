@@ -121,8 +121,12 @@ export function SummaryScreen() {
         throw completionError
       }
 
+      // A Storyteller-defined Title always wins over the generated one.
+      const existingTitle = eventData.title ? await decrypt(eventData.title, key) : ''
+      const title = existingTitle.trim() || completedEvent.title
+
       // Attach the encrypted Narrative exactly once; this marks the Story Complete.
-      const encryptedTitle = await encrypt(completedEvent.title, key)
+      const encryptedTitle = await encrypt(title, key)
       const encryptedSummary = await encrypt(completedEvent.summary, key)
       await attachNarrative(eventId, {
         title: encryptedTitle,
@@ -133,7 +137,7 @@ export function SummaryScreen() {
       // Set decrypted event for display
       setEvent({
         ...eventData,
-        title: completedEvent.title,
+        title,
         summary: completedEvent.summary,
         status: 'complete',
         recordings: decryptedRecordings,
