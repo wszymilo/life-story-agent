@@ -237,28 +237,25 @@ Guidelines:
 
 The output should be a single cohesive story, NOT separate summaries of each story."""
 
-    try:
-        response = await client.chat.completions.create(
-            model=settings.openai_model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": f"Create a combined life story from these stories:\n\n{content}",
-                },
-            ],
-            max_tokens=4000,
-            temperature=0.7,
-        )
+    response = await client.chat.completions.create(
+        model=settings.openai_model,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {
+                "role": "user",
+                "content": f"Create a combined life story from these stories:\n\n{content}",
+            },
+        ],
+        max_tokens=4000,
+        temperature=0.7,
+    )
 
-        summary = response.choices[0].message.content or ""
+    summary = response.choices[0].message.content or ""
 
-        usage = _extract_usage(response)
-        report_generation_usage(model=settings.openai_model, usage=usage)
+    usage = _extract_usage(response)
+    report_generation_usage(model=settings.openai_model, usage=usage)
 
-        return summary
-    except Exception as e:
-        raise RuntimeError(f"Meta-story summary generation failed: {str(e)}")
+    return summary
 
 
 @observe(as_type="generation", capture_input=False, capture_output=False)
@@ -272,26 +269,23 @@ async def _generate_meta_title(
     title_system_prompt = f"""You are a title generator. Create a short, descriptive 
 title (max 100 chars) for this life story in {language}."""
 
-    try:
-        response = await client.chat.completions.create(
-            model=settings.openai_model,
-            messages=[
-                {"role": "system", "content": title_system_prompt},
-                {
-                    "role": "user",
-                    "content": f"Generate a title for this story:\n\n{summary}",
-                },
-            ],
-            max_tokens=50,
-            temperature=0.5,
-        )
+    response = await client.chat.completions.create(
+        model=settings.openai_model,
+        messages=[
+            {"role": "system", "content": title_system_prompt},
+            {
+                "role": "user",
+                "content": f"Generate a title for this story:\n\n{summary}",
+            },
+        ],
+        max_tokens=50,
+        temperature=0.5,
+    )
 
-        title = response.choices[0].message.content or "My Life Story"
-        title = title.strip().strip('"').strip("'")[:100]
+    title = response.choices[0].message.content or "My Life Story"
+    title = title.strip().strip('"').strip("'")[:100]
 
-        usage = _extract_usage(response)
-        report_generation_usage(model=settings.openai_model, usage=usage)
+    usage = _extract_usage(response)
+    report_generation_usage(model=settings.openai_model, usage=usage)
 
-        return title
-    except Exception:
-        return "My Life Story"
+    return title

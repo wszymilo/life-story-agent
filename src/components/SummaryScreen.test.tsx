@@ -466,6 +466,51 @@ describe('SummaryScreen', () => {
     )
   })
 
+  it('uses the suggested title for own words when the title is only the Draft placeholder', async () => {
+    const user = userEvent.setup()
+    const recordings = [
+      {
+        id: 'rec-1',
+        event_id: 'evt-1',
+        sequence_order: 1,
+        audio_url: 'url-1',
+        transcript: 'enc:Main transcript.',
+        recording_type: 'initial_story',
+        duration_seconds: 60,
+        created_at: '2024-01-01T00:00:00Z',
+      },
+    ]
+    const eventFixture = {
+      id: 'evt-1',
+      title: 'enc:Draft',
+      summary: null,
+      status: 'draft',
+      recordings,
+      follow_up_questions: [],
+    }
+    mockGetEvent.mockResolvedValue(eventFixture)
+    mockGetEventWithQuestions.mockResolvedValue(eventFixture)
+    mockCompleteEvent.mockRejectedValueOnce(refusal())
+
+    render(<SummaryScreen />)
+
+    const ownWords = await screen.findByRole('button', {
+      name: /end with my own words/i,
+    })
+    await user.click(ownWords)
+
+    await waitFor(
+      () => {
+        expect(mockAttachNarrative).toHaveBeenCalledWith('evt-1', {
+          title: 'enc:Childhood on the farm',
+          summary: 'enc:Main transcript.',
+          time_anchor_date: '1948-01-01',
+        })
+      },
+      { timeout: 2000 }
+    )
+  })
+
   it('keeps the Storyteller-defined title when generation succeeds', async () => {
     const eventFixture = {
       id: 'evt-1',
@@ -504,6 +549,39 @@ describe('SummaryScreen', () => {
     const eventFixture = {
       id: 'evt-1',
       title: null,
+      summary: null,
+      status: 'draft',
+      recordings: [],
+      follow_up_questions: [],
+    }
+    mockGetEvent.mockResolvedValue(eventFixture)
+    mockGetEventWithQuestions.mockResolvedValue(eventFixture)
+    mockCompleteEvent.mockResolvedValueOnce({
+      id: 'evt-1',
+      title: 'Generated Title',
+      summary: 'Narrative text',
+      status: 'complete',
+      time_anchor_date: null,
+    })
+
+    render(<SummaryScreen />)
+
+    await waitFor(
+      () => {
+        expect(mockAttachNarrative).toHaveBeenCalledWith('evt-1', {
+          title: 'enc:Generated Title',
+          summary: 'enc:Narrative text',
+          time_anchor_date: null,
+        })
+      },
+      { timeout: 2000 }
+    )
+  })
+
+  it('uses the generated title when the story title is only the Draft placeholder', async () => {
+    const eventFixture = {
+      id: 'evt-1',
+      title: 'enc:Draft',
       summary: null,
       status: 'draft',
       recordings: [],

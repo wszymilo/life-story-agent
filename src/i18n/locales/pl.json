@@ -78,6 +78,7 @@
     "recordFirst": "Nagraj pierwsze wspomnienie",
     "combineButton": "Połącz {{count}} historie",
     "combining": "Łączymy...",
+    "combineError": "Nie udało się teraz połączyć tych historii. Spróbuj ponownie.",
     "addMemory": "Dodaj nowe wspomnienie",
     "adminDashboard": "Panel administracyjny",
     "languageError": "Nie udało się zmienić języka",
@@ -148,6 +149,8 @@
     "generateError": "Nie udało się wygenerować audio",
     "ownWordsBadge": "Własnymi słowami opowiadającej",
     "ownWordsFallbackTitle": "Moja historia",
+    "questionLabel": "P:",
+    "answerLabel": "O:",
     "refused": {
       "title": "Zadbajmy o Twoją historię",
       "heading": "Nie udało się bezpiecznie opowiedzieć tej historii",

@@ -40,7 +40,7 @@ def _extract_usage(response) -> dict | None:
     return None
 
 
-@observe(as_type="generation")
+@observe(as_type="generation", capture_input=False, capture_output=False)
 async def analyze_transcript(
     transcript: str,
     language: str = "pl",
@@ -122,7 +122,7 @@ The transcript is in {display_language} - extract information accordingly."""
         raise_openai_error(e, "Analysis")
 
 
-@observe(as_type="generation")
+@observe(as_type="generation", capture_input=False, capture_output=False)
 async def generate_follow_up_question(
     transcript: str,
     existing_questions: list[str],

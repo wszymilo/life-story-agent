@@ -85,4 +85,22 @@ describe('useEventExport', () => {
       'Moje zycie w Warszawie'
     )
   })
+
+  it('reports an export error when an audio file fails to load', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined)
+    mockFetch.mockRejectedValueOnce(new Error('audio unavailable'))
+    const event = makeEvent({
+      recordings: [makeRecording({ audio_url: 'https://example.com/audio.webm' })],
+    })
+
+    const { result } = renderHook(() => useEventExport())
+
+    await act(async () => {
+      await result.current.downloadExport(event)
+    })
+
+    expect(result.current.exportError).toBe('audio unavailable')
+    expect(alertSpy).toHaveBeenCalledWith('audio unavailable')
+    expect(createObjectURL).not.toHaveBeenCalled()
+  })
 })

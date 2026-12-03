@@ -108,12 +108,8 @@ export function useEventExport() {
             zip.file(`artifacts/${safeTitle}.txt`, initialStory.transcript)
           }
           if (initialStory.audio_url) {
-            try {
-              const blob = await streamAudio(event.id, initialStory.id)
-              zip.file(`artifacts/${safeTitle}.webm`, blob)
-            } catch {
-              // Skip audio files that fail to load
-            }
+            const blob = await streamAudio(event.id, initialStory.id)
+            zip.file(`artifacts/${safeTitle}.webm`, blob)
           }
         }
 
@@ -125,12 +121,8 @@ export function useEventExport() {
             zip.file(`artifacts/additional/${baseName}.txt`, rec.transcript)
           }
           if (rec.audio_url) {
-            try {
-              const blob = await streamAudio(event.id, rec.id)
-              zip.file(`artifacts/additional/${baseName}.webm`, blob)
-            } catch {
-              // Skip audio files that fail to load
-            }
+            const blob = await streamAudio(event.id, rec.id)
+            zip.file(`artifacts/additional/${baseName}.webm`, blob)
           }
         }
 

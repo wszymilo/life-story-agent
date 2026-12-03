@@ -78,6 +78,7 @@
     "recordFirst": "Record Your First Memory",
     "combineButton": "Combine {{count}} Stories",
     "combining": "Combining...",
+    "combineError": "We couldn't combine those Stories just now. Please try again.",
     "addMemory": "Add new memory",
     "adminDashboard": "Admin Dashboard",
     "languageError": "Failed to update language",
@@ -148,6 +149,8 @@
     "generateError": "Failed to generate audio",
     "ownWordsBadge": "In the Storyteller's own words",
     "ownWordsFallbackTitle": "My Story",
+    "questionLabel": "Q:",
+    "answerLabel": "A:",
     "refused": {
       "title": "Let's keep your story safe",
       "heading": "We couldn't safely retell this story",

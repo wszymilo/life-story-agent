@@ -197,7 +197,7 @@ export function TimelineScreen() {
       } else {
         const message = extractErrorMessage(
           err,
-          t('timeline.combineError') || 'Failed to generate meta-story'
+          t('timeline.combineError')
         )
         alert(cleanupError ? `${message} ${cleanupError}` : message)
       }

@@ -444,9 +444,10 @@ async def generate_meta_story_endpoint(
                         detail=str(e),
                     )
                 except Exception as e:
+                    logger.error("meta_story_generation_failed", error_type=type(e).__name__)
                     raise HTTPException(
                         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                        detail=f"Failed to generate meta-story: {str(e)}",
+                        detail="Meta-story generation failed",
                     )
 
                 meta_trace_id = langfuse_client.get_current_trace_id()
@@ -467,9 +468,10 @@ async def generate_meta_story_endpoint(
                 detail=str(e),
             )
         except Exception as e:
+            logger.error("meta_story_generation_failed", error_type=type(e).__name__)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Failed to generate meta-story: {str(e)}",
+                detail="Meta-story generation failed",
             )
         meta_trace_id = None
 

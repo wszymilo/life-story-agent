@@ -14,6 +14,7 @@ import {
 import { getEventWithQuestions } from '../services/interview'
 import { generateTTS } from '../services/interview'
 import { encrypt, decrypt } from '../lib/crypto'
+import i18n from '../i18n'
 import { markOwnWords } from '../lib/ownWords'
 import { TopBar } from './TopBar'
 import { LoadingScreen } from './LoadingScreen'
@@ -29,14 +30,22 @@ interface OwnWordsMaterial {
   questionsAndAnswers: QuestionAnswer[]
 }
 
+/** True only when the Storyteller wrote a real Title, not the Draft placeholder. */
+function isStorytellerTitle(title: string, draftLabel: string): boolean {
+  const trimmed = title.trim()
+  return trimmed !== '' && trimmed !== draftLabel
+}
+
 /** Compose the Storyteller's own words: main Transcript, then Q&A in order. */
 function assembleOwnWords(material: OwnWordsMaterial): string {
   const parts: string[] = []
   if (material.transcripts.length > 0) {
     parts.push(material.transcripts.join('\n\n'))
   }
+  const questionLabel = i18n.t('summary.questionLabel')
+  const answerLabel = i18n.t('summary.answerLabel')
   for (const pair of material.questionsAndAnswers) {
-    parts.push(`Q: ${pair.question}\nA: ${pair.answer}`)
+    parts.push(`${questionLabel} ${pair.question}\n${answerLabel} ${pair.answer}`)
   }
   return parts.join('\n\n')
 }
@@ -123,7 +132,9 @@ export function SummaryScreen() {
 
       // A Storyteller-defined Title always wins over the generated one.
       const existingTitle = eventData.title ? await decrypt(eventData.title, key) : ''
-      const title = existingTitle.trim() || completedEvent.title
+      const title = isStorytellerTitle(existingTitle, t('common.draft'))
+        ? existingTitle.trim()
+        : completedEvent.title
 
       // Attach the encrypted Narrative exactly once; this marks the Story Complete.
       const encryptedTitle = await encrypt(title, key)
@@ -190,10 +201,9 @@ export function SummaryScreen() {
     const existingTitle = baseEvent.title
       ? await decrypt(baseEvent.title, key)
       : ''
-    const title =
-      existingTitle.trim() ||
-      refusal.suggested_title.trim() ||
-      t('summary.ownWordsFallbackTitle')
+    const title = isStorytellerTitle(existingTitle, t('common.draft'))
+      ? existingTitle.trim()
+      : refusal.suggested_title.trim() || t('summary.ownWordsFallbackTitle')
     const narrative = assembleOwnWords(material)
 
     try {
