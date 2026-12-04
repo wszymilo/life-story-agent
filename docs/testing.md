@@ -5,6 +5,22 @@ see the "End-to-End (Playwright)" section in `README.md`. This page focuses on
 the operator capture workflow that records OpenAI interactions into scenario
 fixtures.
 
+## Accessibility checks
+
+`e2e/specs/accessibility.spec.ts` scans login, onboarding, Timeline, recording,
+and summary. Each screen runs `scanScreen` from `e2e/support/a11y.ts`, which:
+
+- runs `@axe-core/playwright` with the WCAG 2.0/2.1 A and AA tags and fails on
+  serious or critical violations;
+- walks visible text nodes in the app root (`#root`) and requires at least 18px,
+  skipping `<option>`, `aria-hidden`, and hidden content;
+- requires visible buttons, links, form controls, and `[role=button]` targets to
+  be at least 48x48px, with 1px of rounding tolerance.
+
+Failures name the screen, the element (selector and accessible name), the actual
+size, and the minimum expected. Add accessible names or bump Tailwind text and
+touch-target classes rather than weakening the checks.
+
 ## Capture workflow
 
 The fake OpenAI proxy runs in `capture` mode for a capture session. It rewrites

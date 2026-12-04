@@ -408,14 +408,14 @@ export function TimelineScreen() {
 
         {events.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-600 mb-4">
+            <p className="text-gray-600 mb-4 text-lg">
               {t('timeline.emptyTitle')}
             </p>
             <button
               type="button"
               onClick={() => navigate('/record')}
               disabled={loading || generating}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium disabled:opacity-50"
+              className="px-6 py-3 min-h-12 bg-blue-600 text-white text-lg rounded-lg font-medium disabled:opacity-50"
             >
               {t('timeline.recordFirst')}
             </button>

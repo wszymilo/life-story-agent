@@ -54,7 +54,7 @@ export function AudioRecorder({ onRecordingComplete, onRecordingStopped, disable
         <button
           type="button"
           onClick={handleReset}
-          className="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium"
+          className="px-6 py-3 min-h-12 bg-gray-200 text-gray-700 text-lg rounded-lg font-medium"
         >
           {t('common.tryAgain')}
         </button>
@@ -67,7 +67,7 @@ export function AudioRecorder({ onRecordingComplete, onRecordingStopped, disable
       {isRecording && (
         <div className="flex items-center gap-3 mb-6">
           <span className="w-4 h-4 bg-red-600 rounded-full animate-pulse" />
-          <span className="text-red-600 font-medium">{t('common.recording')}</span>
+          <span className="text-red-600 font-medium text-lg">{t('common.recording')}</span>
         </div>
       )}
 
@@ -105,17 +105,17 @@ export function AudioRecorder({ onRecordingComplete, onRecordingStopped, disable
 
       {audioBlob && isUploading && (
         <div className="flex flex-col items-center gap-4">
-          <div className="text-blue-600 font-medium">{t('common.uploading')}</div>
+          <div className="text-blue-600 font-medium text-lg">{t('common.uploading')}</div>
         </div>
       )}
 
       {!audioBlob && (
         isRecording ? (
-          <p className="text-gray-500 text-sm mt-8 text-center max-w-xs">
+          <p className="text-gray-500 text-lg mt-8 text-center max-w-xs">
             {t('audioRecorder.tapToStop')}
           </p>
         ) : (
-          <p className="text-gray-500 text-sm mt-8 text-center max-w-xs">
+          <p className="text-gray-500 text-lg mt-8 text-center max-w-xs">
             {t('audioRecorder.tapToStart')}
           </p>
         )

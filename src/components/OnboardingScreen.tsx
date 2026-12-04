@@ -115,6 +115,7 @@ export function OnboardingScreen() {
                 <input
                   type="text"
                   name="name"
+                  aria-label={t('onboarding.nameQuestion')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t('onboarding.namePlaceholder')}
@@ -141,6 +142,7 @@ export function OnboardingScreen() {
                 <input
                   type="date"
                   name="birthDate"
+                  aria-label={t('onboarding.birthDateQuestion')}
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
                   className="w-full px-4 py-4 text-xl border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-h-12"
@@ -173,6 +175,7 @@ export function OnboardingScreen() {
               </h2>
               <select
                 name="country"
+                aria-label={t('onboarding.countryQuestion')}
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 className="w-full px-4 py-4 text-xl border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white min-h-12"
