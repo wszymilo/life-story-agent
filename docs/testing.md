@@ -21,6 +21,18 @@ Failures name the screen, the element (selector and accessible name), the actual
 size, and the minimum expected. Add accessible names or bump Tailwind text and
 touch-target classes rather than weakening the checks.
 
+## Security checks
+
+`e2e/specs/security.spec.ts` proves the privacy guarantees with synthetic data.
+It completes a Story through the Summary screen using the stubbed completion
+helper, so the real client-side encryption and `POST /api/events/{id}/narrative`
+path still runs. The stored Title and Narrative are read directly from Postgres
+(`e2e/support/db.ts`) and must be ciphertext: the plaintext is absent and the
+known test key decrypts both columns back to the seeded text. The same spec
+mints a second Storyteller through the Auth emulator and asserts that reading
+or listing the first Storyteller's Story returns 404. No test-only backend
+routes, auth bypasses, or live OpenAI calls are involved.
+
 ## Capture workflow
 
 The fake OpenAI proxy runs in `capture` mode for a capture session. It rewrites
