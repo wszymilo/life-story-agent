@@ -10,6 +10,7 @@ class Settings:
     database_url: str = ""
     audio_storage_path: str = "/data/audio-recordings"
     openai_api_key: str = ""
+    openai_base_url: str = ""
     openai_model: str = "gpt-4o-mini"
     tts_model: str = "gpt-4o-mini-tts"
     environment: str = "development"
@@ -30,6 +31,7 @@ class Settings:
         self.database_url = os.getenv("DATABASE_URL", "")
         self.audio_storage_path = os.getenv("AUDIO_STORAGE_PATH", "/data/audio-recordings")
         self.openai_api_key = os.getenv("OPENAI_API_KEY", "")
+        self.openai_base_url = os.getenv("OPENAI_BASE_URL", "")
         self.openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         self.tts_model = os.getenv("TTS_MODEL", "gpt-4o-mini-tts")
         self.environment = os.getenv("ENVIRONMENT", "development")

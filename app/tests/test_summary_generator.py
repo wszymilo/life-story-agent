@@ -118,7 +118,7 @@ def _classify(system_prompt: str) -> str:
 
 
 def _install_fake_client(monkeypatch, client: FakeOpenAIClient) -> None:
-    monkeypatch.setattr(summary_generator, "AsyncOpenAI", lambda api_key: client)
+    monkeypatch.setattr(summary_generator, "create_openai_client", lambda api_key: client)
 
 
 class TestGenerateSummaryUnit:
@@ -217,7 +217,7 @@ class TestGenerateSummaryIntegration:
     async def test_generate_summary_with_transcripts(self):
         """Test summary generation with transcripts only."""
         from services import summary_generator
-        original_client = summary_generator.AsyncOpenAI
+        original_client = summary_generator.create_openai_client
 
         mock_client = AsyncMock()
 
@@ -234,7 +234,7 @@ class TestGenerateSummaryIntegration:
         mock_client.beta.chat.completions.parse = AsyncMock(
             return_value=MockCompletionParsed(True, "")
         )
-        summary_generator.AsyncOpenAI = lambda api_key: mock_client
+        summary_generator.create_openai_client = lambda api_key: mock_client
 
         try:
             result = await generate_summary(
@@ -249,13 +249,13 @@ class TestGenerateSummaryIntegration:
             assert result.was_retried is False
 
         finally:
-            summary_generator.AsyncOpenAI = original_client
+            summary_generator.create_openai_client = original_client
 
     @pytest.mark.asyncio
     async def test_generate_summary_retries_on_failure(self):
         """Test that summary retries on grounding failure."""
         from services import summary_generator
-        original_client = summary_generator.AsyncOpenAI
+        original_client = summary_generator.create_openai_client
 
         mock_client = AsyncMock()
         parse_call_count = 0
@@ -278,7 +278,7 @@ class TestGenerateSummaryIntegration:
 
         mock_client.chat.completions.create = AsyncMock(side_effect=mock_create)
         mock_client.beta.chat.completions.parse = AsyncMock(side_effect=mock_parse)
-        summary_generator.AsyncOpenAI = lambda api_key: mock_client
+        summary_generator.create_openai_client = lambda api_key: mock_client
 
         try:
             result = await generate_summary(
@@ -291,7 +291,7 @@ class TestGenerateSummaryIntegration:
             assert result.was_retried is True
 
         finally:
-            summary_generator.AsyncOpenAI = original_client
+            summary_generator.create_openai_client = original_client
 
     @pytest.mark.asyncio
     async def test_generate_summary_requires_content(self):
@@ -483,7 +483,7 @@ class TestGeneratorReviewerContract:
     async def test_empty_material_makes_no_llm_calls(self, monkeypatch):
         """No transcripts and no answers raise before any client is built."""
         factory = MagicMock()
-        monkeypatch.setattr(summary_generator, "AsyncOpenAI", factory)
+        monkeypatch.setattr(summary_generator, "create_openai_client", factory)
 
         with pytest.raises(ValueError, match="No content"):
             await generate_summary(

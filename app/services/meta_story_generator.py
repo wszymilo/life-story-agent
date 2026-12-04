@@ -14,6 +14,7 @@ from langfuse import observe
 from config import get_settings
 from openai import AsyncOpenAI
 from services.narrative_errors import NarrativeUngroundedError
+from services.openai_client import create_openai_client
 from services.summary_generator import (
     MAX_RETRIES,
     NEUTRAL_TITLES,
@@ -148,7 +149,7 @@ async def generate_meta_story(
     )
 
     full_content = _build_content(sources)
-    client = AsyncOpenAI(api_key=settings.openai_api_key)
+    client = create_openai_client(api_key=settings.openai_api_key)
 
     summary = await _generate_meta_narrative(client, full_content, language)
     is_grounded, feedback = await _validate_grounding(
