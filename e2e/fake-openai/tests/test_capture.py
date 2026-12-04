@@ -223,3 +223,29 @@ def test_capture_without_api_key_fails_loudly(fixtures_dir):
     response = _post_chat(client)
     assert response.status_code == 500
     assert response.json()["error"] == "missing_api_key"
+
+
+def test_capture_and_replay_preserve_error_status(fixtures_dir):
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            429, json={"error": {"message": "rate limited"}}
+        )
+
+    upstream = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    capture = TestClient(
+        create_app(_capture_settings(fixtures_dir), http_client=upstream)
+    )
+    capture.post("/__scenario", json={"id": "err"})
+
+    captured = _post_chat(capture)
+    assert captured.status_code == 429
+    manifest = json.loads((fixtures_dir / "err" / "manifest.json").read_text())
+    assert manifest["calls"][0]["status_code"] == 429
+
+    replay_settings = Settings(mode="replay", fixtures_dir=fixtures_dir, prompt_version="test")
+    replay = TestClient(create_app(replay_settings))
+    replay.post("/__scenario", json={"id": "err"})
+
+    replayed = _post_chat(replay)
+    assert replayed.status_code == 429
+    assert replayed.json()["error"]["message"] == "rate limited"

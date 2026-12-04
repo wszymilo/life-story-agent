@@ -50,10 +50,13 @@ class Settings:
         self.firebase_credentials = os.getenv("FIREBASE_CREDENTIALS", "")
         self.firebase_project_id = os.getenv("FIREBASE_PROJECT_ID", "")
         self.firebase_auth_emulator_host = os.getenv("FIREBASE_AUTH_EMULATOR_HOST", "")
-        if self.firebase_auth_emulator_host and self.environment.lower() == "production":
-            raise ValueError(
-                "FIREBASE_AUTH_EMULATOR_HOST must not be set in production"
-            )
+        if self.environment.lower() == "production":
+            if self.firebase_auth_emulator_host:
+                raise ValueError(
+                    "FIREBASE_AUTH_EMULATOR_HOST must not be set in production"
+                )
+            if self.openai_base_url:
+                raise ValueError("OPENAI_BASE_URL must not be set in production")
 
 
 @lru_cache

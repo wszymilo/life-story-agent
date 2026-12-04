@@ -16,6 +16,17 @@ def init_firebase(
     emulator_host: str | None = None,
     project_id: str | None = None,
 ) -> None:
+    """Initialize the Firebase Admin app once for the process.
+
+    Inputs: a service-account JSON string, or an Auth emulator host plus an
+    optional project id. A service account wins when both are supplied. Calling
+    this again after initialization is a no-op.
+    Outputs: ``None``; the module-level ``_firebase_app`` is set on success.
+    Errors: raises ``ValueError`` for malformed credentials JSON, and re-raises
+    Firebase initialization failures unchanged.
+    Side effects: initializes the global Firebase app and logs metadata only
+    (project id, emulator host, error text), never credentials.
+    """
     global _firebase_app
     if _firebase_app is not None:
         return

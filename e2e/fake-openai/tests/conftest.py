@@ -68,6 +68,7 @@ def make_scenario(fixtures_dir: Path):
                     "response": response_rel,
                     "response_content_type": content_type,
                     "stream": call.get("stream", False),
+                    "status_code": call.get("status_code", 200),
                 }
             )
 
