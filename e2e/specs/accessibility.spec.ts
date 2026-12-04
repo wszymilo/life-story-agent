@@ -4,9 +4,25 @@ import {
   getPersistedIdToken,
   getStorytellerUid,
 } from '../support/auth'
+import { deleteStory, E2ESeedError } from '../support/api'
 import { generateKnownKey } from '../support/crypto'
 import { ONBOARDING_STATE, STORYTELLER_STATE } from '../support/paths'
 import { openStubbedSummary } from '../support/stub-completion'
+
+let summaryOwnerToken: string | null = null
+let summaryStoryId: string | null = null
+
+test.afterAll(async () => {
+  if (!summaryOwnerToken || !summaryStoryId) return
+  try {
+    await deleteStory(summaryOwnerToken, summaryStoryId)
+  } catch (error) {
+    // A failed delete that is not a 404 is a real cleanup defect.
+    if (!(error instanceof E2ESeedError) || error.status !== 404) {
+      throw error
+    }
+  }
+})
 
 test.describe('login screen', () => {
   // A fresh browser state: no Firebase session and no persisted key.
@@ -28,7 +44,9 @@ test.describe('onboarding screen', () => {
 
   test('meets accessibility requirements', async ({ page }) => {
     await page.goto('/onboarding')
-    await expect(page.locator('input[name="name"]')).toBeVisible()
+    await expect(
+      page.getByLabel('Jak się nazywasz?', { exact: true }),
+    ).toBeVisible()
 
     await scanScreen(page, 'onboarding')
   })
@@ -69,14 +87,16 @@ test.describe('summary screen', () => {
     }
     const uid = getStorytellerUid()
     const key = generateKnownKey()
+    summaryOwnerToken = token
 
-    await openStubbedSummary(page, {
+    const { story } = await openStubbedSummary(page, {
       token,
       key,
       uid,
       title: 'Poranek w rodzinnym ogrodzie',
       timeAnchorDate: '1948-03-21',
     })
+    summaryStoryId = story.id
 
     await expect(
       page.getByRole('button', { name: 'Zapisz i przejdź do osi czasu' }),

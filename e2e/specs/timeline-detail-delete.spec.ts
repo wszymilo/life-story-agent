@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { getCurrentIdToken, getStorytellerUid } from '../support/auth'
 import {
   deleteStory,
+  E2ESeedError,
   seedCompleteStory,
   type SeededStory,
 } from '../support/api'
@@ -25,8 +26,11 @@ test.afterAll(async () => {
   for (const story of seededStories) {
     try {
       await deleteStory(cleanupToken, story.id)
-    } catch {
-      // Already deleted by the journey or a previous cleanup pass.
+    } catch (error) {
+      // The journey may already have deleted it; anything else is a defect.
+      if (!(error instanceof E2ESeedError) || error.status !== 404) {
+        throw error
+      }
     }
   }
 })

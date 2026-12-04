@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fake_openai.matching import endpoint_label, extension_for
+from fake_openai.records import RequestRecord
 
 
 class CaptureSession:
@@ -21,6 +22,7 @@ class CaptureSession:
         models: dict[str, str],
         prompt_version: str,
     ) -> None:
+        """Start a fresh capture, replacing any existing scenario folder."""
         self.scenario = scenario
         self.models = dict(models)
         self.prompt_version = prompt_version
@@ -39,7 +41,10 @@ class CaptureSession:
         self.calls: list[dict[str, Any]] = []
         self._transcription_count = 0
 
-    def record_request(self, endpoint: str, record: dict[str, Any]) -> tuple[int, str]:
+    def record_request(
+        self, endpoint: str, record: RequestRecord
+    ) -> tuple[int, str]:
+        """Persist one request and return its call index and relative path."""
         index = len(self.calls)
         relative = f"requests/{index:03d}-{endpoint_label(endpoint)}.json"
         self._write_json(self.root / relative, record)
@@ -48,12 +53,14 @@ class CaptureSession:
     def record_response(
         self, index: int, endpoint: str, content: bytes, content_type: str
     ) -> str:
+        """Persist one upstream response and return its relative path."""
         extension = extension_for(content_type)
         relative = f"responses/{index:03d}-{endpoint_label(endpoint)}.{extension}"
         (self.root / relative).write_bytes(content)
         return relative
 
     def record_input_audio(self, data: bytes, filename: str) -> int:
+        """Persist uploaded audio and return its transcription index."""
         index = self._transcription_count
         self._transcription_count += 1
         base = "main" if index == 0 else f"{index:03d}"
@@ -64,6 +71,7 @@ class CaptureSession:
         return index
 
     def record_transcript(self, index: int, text: str) -> str:
+        """Persist a transcription result and return its relative path."""
         base = "main" if index == 0 else f"{index:03d}"
         relative = f"transcripts/{base}.txt"
         (self.root / relative).write_text(text, encoding="utf-8")
@@ -78,7 +86,9 @@ class CaptureSession:
         response: str,
         response_content_type: str,
         stream: bool,
+        status_code: int = 200,
     ) -> None:
+        """Append one completed call to the manifest and rewrite it."""
         self.calls.append(
             {
                 "index": index,
@@ -87,11 +97,13 @@ class CaptureSession:
                 "response": response,
                 "response_content_type": response_content_type,
                 "stream": stream,
+                "status_code": status_code,
             }
         )
         self.write_manifest()
 
     def write_manifest(self) -> None:
+        """Write the current manifest with models, input refs, and calls."""
         manifest = {
             "scenario": self.scenario,
             "models": self.models,

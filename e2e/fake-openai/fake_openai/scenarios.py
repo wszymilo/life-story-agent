@@ -22,9 +22,15 @@ class ReplayCall:
     response_bytes: bytes
     response_content_type: str
     stream: bool
+    status_code: int = 200
 
 
 def load_fixture(scenario_dir: Path) -> tuple[list[ReplayCall], dict[str, Any]]:
+    """Load a scenario's calls and manifest from disk.
+
+    Older fixtures without a recorded status replay as 200. Raises
+    ``ScenarioNotFoundError`` when the folder or manifest is missing.
+    """
     manifest_path = scenario_dir / "manifest.json"
     if not scenario_dir.is_dir() or not manifest_path.is_file():
         raise ScenarioNotFoundError(str(scenario_dir))
@@ -52,6 +58,7 @@ def load_fixture(scenario_dir: Path) -> tuple[list[ReplayCall], dict[str, Any]]:
                 response_bytes=response_bytes,
                 response_content_type=response_content_type,
                 stream=stream,
+                status_code=int(entry.get("status_code", 200)),
             )
         )
     return calls, manifest

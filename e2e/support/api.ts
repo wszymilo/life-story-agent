@@ -6,6 +6,12 @@
  * Narrative client-side and marks the Story complete without calling AI.
  */
 import { encryptWithKey } from './crypto'
+import {
+  expectNullableString,
+  expectString,
+  expectStringArray,
+  isRecord,
+} from './validation'
 
 export const BACKEND_URL = (
   process.env.E2E_BACKEND_URL ?? 'http://localhost:8000'
@@ -72,11 +78,11 @@ export function uniqueStoryTitle(base: string): string {
   return `${base} ${suffix}`
 }
 
-async function apiRequest<T>(
+async function apiRequest(
   token: string,
   path: string,
   init: RequestInit = {},
-): Promise<T> {
+): Promise<unknown> {
   const headers = new Headers(init.headers)
   headers.set('Authorization', `Bearer ${token}`)
   if (init.body && !headers.has('Content-Type')) {
@@ -93,9 +99,38 @@ async function apiRequest<T>(
     )
   }
   if (response.status === 204) {
-    return undefined as T
+    return undefined
   }
-  return (await response.json()) as T
+  return await response.json()
+}
+
+function parseStoryRow(value: unknown): StoryRow {
+  if (!isRecord(value)) {
+    throw new Error('Expected a Story object')
+  }
+  return {
+    id: expectString(value.id, 'Story id'),
+    user_id: expectString(value.user_id, 'Story user_id'),
+    title: expectNullableString(value.title, 'Story title'),
+    summary: expectNullableString(value.summary, 'Story summary'),
+    status: expectString(value.status, 'Story status'),
+    time_anchor: expectNullableString(value.time_anchor, 'Story time_anchor'),
+    time_anchor_date: expectNullableString(
+      value.time_anchor_date,
+      'Story time_anchor_date',
+    ),
+    source_event_ids: expectStringArray(
+      value.source_event_ids,
+      'Story source_event_ids',
+    ),
+  }
+}
+
+function parseStoryRows(value: unknown): StoryRow[] {
+  if (!Array.isArray(value)) {
+    throw new Error('Expected an array of Stories')
+  }
+  return value.map(parseStoryRow)
 }
 
 /** Create a Draft Story whose Title is already ciphertext. */
@@ -106,14 +141,16 @@ export async function seedDraftStory(
   const plaintextTitle = uniqueStoryTitle(title)
   const encryptedTitle = await encryptWithKey(plaintextTitle, key)
 
-  const story = await apiRequest<StoryRow>(token, '/api/events', {
-    method: 'POST',
-    body: JSON.stringify({
-      title: encryptedTitle,
-      time_anchor: timeAnchor ?? null,
-      time_anchor_date: timeAnchorDate ?? null,
+  const story = parseStoryRow(
+    await apiRequest(token, '/api/events', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: encryptedTitle,
+        time_anchor: timeAnchor ?? null,
+        time_anchor_date: timeAnchorDate ?? null,
+      }),
     }),
-  })
+  )
 
   return {
     ...story,
@@ -144,15 +181,15 @@ export async function seedCompleteStory(
   const encryptedTitle = await encryptWithKey(plaintextTitle, key)
   const encryptedSummary = await encryptWithKey(summary, key)
 
-  const draft = await apiRequest<StoryRow>(token, '/api/events', {
-    method: 'POST',
-    body: JSON.stringify({ title: encryptedTitle }),
-  })
+  const draft = parseStoryRow(
+    await apiRequest(token, '/api/events', {
+      method: 'POST',
+      body: JSON.stringify({ title: encryptedTitle }),
+    }),
+  )
 
-  const story = await apiRequest<StoryRow>(
-    token,
-    `/api/events/${draft.id}/narrative`,
-    {
+  const story = parseStoryRow(
+    await apiRequest(token, `/api/events/${draft.id}/narrative`, {
       method: 'POST',
       body: JSON.stringify({
         title: encryptedTitle,
@@ -161,7 +198,7 @@ export async function seedCompleteStory(
         time_anchor_date: timeAnchorDate ?? null,
         source_event_ids: sourceEventIds ?? [],
       }),
-    },
+    }),
   )
 
   return {
@@ -194,16 +231,16 @@ export async function createSecondStorytellerStory(
 }
 
 export async function listStories(token: string): Promise<StoryRow[]> {
-  return apiRequest<StoryRow[]>(token, '/api/events')
+  return parseStoryRows(await apiRequest(token, '/api/events'))
 }
 
 export async function getStory(
   token: string,
   id: string,
 ): Promise<StoryRow> {
-  return apiRequest<StoryRow>(token, `/api/events/${id}`)
+  return parseStoryRow(await apiRequest(token, `/api/events/${id}`))
 }
 
 export async function deleteStory(token: string, id: string): Promise<void> {
-  await apiRequest<void>(token, `/api/events/${id}`, { method: 'DELETE' })
+  await apiRequest(token, `/api/events/${id}`, { method: 'DELETE' })
 }

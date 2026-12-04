@@ -10,6 +10,10 @@ import fs from 'node:fs'
 import type { Page } from '@playwright/test'
 import { BACKEND_URL } from './api'
 import { STORYTELLER_META, STORYTELLER_STATE } from './paths'
+import {
+  expectString,
+  isRecord,
+} from './validation'
 
 const AUTH_EMULATOR_HOST =
   process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099'
@@ -30,11 +34,102 @@ export interface SecondStoryteller {
   uid: string
 }
 
+interface StorageItem {
+  name: string
+  value: string
+}
+
+interface StorageOrigin {
+  origin: string
+  localStorage?: StorageItem[]
+}
+
 interface StorageStateFile {
-  origins?: Array<{
-    origin: string
-    localStorage?: Array<{ name: string; value: string }>
-  }>
+  origins?: StorageOrigin[]
+}
+
+function parseJson(text: string, label: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch (error) {
+    throw new Error(`${label} is not valid JSON`, { cause: error })
+  }
+}
+
+function parseStorytellerMeta(text: string): StorytellerMeta {
+  const value = parseJson(text, 'Storyteller metadata')
+  if (!isRecord(value)) {
+    throw new Error('Storyteller metadata must be an object')
+  }
+  const uid = value.uid
+  if (uid !== undefined && typeof uid !== 'string') {
+    throw new Error('Storyteller metadata uid must be a string when present')
+  }
+  return {
+    email: expectString(value.email, 'Storyteller metadata email'),
+    displayName: expectString(value.displayName, 'Storyteller metadata displayName'),
+    birthDate: expectString(value.birthDate, 'Storyteller metadata birthDate'),
+    country: expectString(value.country, 'Storyteller metadata country'),
+    workerIndex: expectNumber(value.workerIndex, 'Storyteller metadata workerIndex'),
+    uid,
+  }
+}
+
+function expectNumber(value: unknown, field: string): number {
+  if (typeof value !== 'number') {
+    throw new Error(`${field} must be a number`)
+  }
+  return value
+}
+
+function parseStorageItem(value: unknown, label: string): StorageItem {
+  if (!isRecord(value)) {
+    throw new Error(`${label} must be an object`)
+  }
+  return {
+    name: expectString(value.name, `${label}.name`),
+    value: expectString(value.value, `${label}.value`),
+  }
+}
+
+function parseStorageOrigin(value: unknown, index: number): StorageOrigin {
+  const label = `storage state origins[${index}]`
+  if (!isRecord(value)) {
+    throw new Error(`${label} must be an object`)
+  }
+  const origin = expectString(value.origin, `${label}.origin`)
+  const rawLocalStorage = value.localStorage
+  if (rawLocalStorage === undefined) {
+    return { origin }
+  }
+  if (!Array.isArray(rawLocalStorage)) {
+    throw new Error(`${label}.localStorage must be an array`)
+  }
+  return {
+    origin,
+    localStorage: rawLocalStorage.map((item, itemIndex) =>
+      parseStorageItem(item, `${label}.localStorage[${itemIndex}]`),
+    ),
+  }
+}
+
+function parseStorageState(text: string): StorageStateFile {
+  const value = parseJson(text, 'Storyteller storage state')
+  if (!isRecord(value)) {
+    throw new Error('Storyteller storage state must be an object')
+  }
+  const rawOrigins = value.origins
+  if (rawOrigins === undefined) {
+    return {}
+  }
+  if (!Array.isArray(rawOrigins)) {
+    throw new Error('Storyteller storage state origins must be an array')
+  }
+  return {
+    origins: rawOrigins.map((origin, index) =>
+      parseStorageOrigin(origin, index),
+    ),
+  }
 }
 
 /** Path to the signed-in Storyteller state the setup project wrote. */
@@ -54,14 +149,12 @@ export function readStorytellerMeta(): StorytellerMeta {
       `Missing ${STORYTELLER_META}. Run the Playwright setup project first.`,
     )
   }
-  return JSON.parse(fs.readFileSync(STORYTELLER_META, 'utf8')) as StorytellerMeta
+  return parseStorytellerMeta(fs.readFileSync(STORYTELLER_META, 'utf8'))
 }
 
 function readStorageState(): StorageStateFile {
   getStorytellerStorageState()
-  return JSON.parse(
-    fs.readFileSync(STORYTELLER_STATE, 'utf8'),
-  ) as StorageStateFile
+  return parseStorageState(fs.readFileSync(STORYTELLER_STATE, 'utf8'))
 }
 
 /** Read the persisted `firebase_token` without needing a live page. */
@@ -90,16 +183,27 @@ function decodeBase64Url(segment: string): string {
   return new TextDecoder().decode(bytes)
 }
 
+function parseIdTokenClaims(payload: string): {
+  sub?: string
+  user_id?: string
+} {
+  const value = parseJson(decodeBase64Url(payload), 'ID token payload')
+  if (!isRecord(value)) {
+    throw new Error('ID token payload must be an object')
+  }
+  return {
+    sub: typeof value.sub === 'string' ? value.sub : undefined,
+    user_id: typeof value.user_id === 'string' ? value.user_id : undefined,
+  }
+}
+
 /** Decode the Firebase uid (`sub`) from an ID token without verifying it. */
 export function getUidFromIdToken(idToken: string): string {
   const payload = idToken.split('.')[1]
   if (!payload) {
     throw new Error('Not a JWT: cannot read the uid claim')
   }
-  const claims = JSON.parse(decodeBase64Url(payload)) as {
-    sub?: string
-    user_id?: string
-  }
+  const claims = parseIdTokenClaims(payload)
   const uid = claims.sub ?? claims.user_id
   if (!uid) {
     throw new Error('ID token has no sub/user_id claim')
@@ -139,7 +243,11 @@ async function emulatorRequest(
     const text = await response.text()
     throw new Error(`Auth emulator ${action} failed (${response.status}): ${text}`)
   }
-  return (await response.json()) as Record<string, unknown>
+  const payload: unknown = await response.json()
+  if (!isRecord(payload)) {
+    throw new Error(`Auth emulator ${action} returned a non-object payload`)
+  }
+  return payload
 }
 
 /**
@@ -212,7 +320,14 @@ export async function getCurrentUser(token: string): Promise<CurrentUser> {
     const text = await response.text()
     throw new Error(`GET /auth/me failed (${response.status}): ${text}`)
   }
-  return (await response.json()) as CurrentUser
+  const payload: unknown = await response.json()
+  if (!isRecord(payload)) {
+    throw new Error('GET /auth/me returned a non-object payload')
+  }
+  return {
+    id: expectString(payload.id, 'GET /auth/me id'),
+    email: expectString(payload.email, 'GET /auth/me email'),
+  }
 }
 
 /** Current Storyteller uid via `GET /auth/me` (also creates the profile row). */

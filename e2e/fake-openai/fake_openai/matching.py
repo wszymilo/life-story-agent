@@ -7,6 +7,8 @@ import hashlib
 import json
 from typing import Any
 
+from fake_openai.records import FixtureFile, RequestRecord
+
 ENDPOINT_LABELS = {
     "/v1/audio/transcriptions": "transcription",
     "/v1/chat/completions": "chat",
@@ -47,6 +49,7 @@ EXTENSION_BY_CONTENT_TYPE.update(
 
 
 def endpoint_label(endpoint: str) -> str:
+    """Return a short, filename-safe label for an OpenAI endpoint."""
     return ENDPOINT_LABELS.get(endpoint, endpoint.strip("/").replace("/", "-"))
 
 
@@ -57,14 +60,16 @@ def extension_for(content_type: str | None, default: str = "bin") -> str:
 
 
 def content_type_for_extension(extension: str) -> str:
+    """Map a fixture file extension back to its HTTP content type."""
     return CONTENT_TYPE_BY_EXTENSION.get(extension.lstrip(".").lower(), "application/octet-stream")
 
 
 def sha256_hex(data: bytes) -> str:
+    """Return the lowercase hex SHA-256 digest of raw bytes."""
     return hashlib.sha256(data).hexdigest()
 
 
-def _strip_model(record: dict[str, Any]) -> dict[str, Any]:
+def _strip_model(record: RequestRecord) -> RequestRecord:
     """Return a copy of a request record with the top-level model field removed."""
     if isinstance(record.get("body"), dict):
         body = dict(record["body"])
@@ -77,7 +82,7 @@ def _strip_model(record: dict[str, Any]) -> dict[str, Any]:
     return record
 
 
-def _canonical_files(files: dict[str, list[dict[str, Any]]]) -> list[dict[str, str]]:
+def _canonical_files(files: dict[str, list[FixtureFile]]) -> list[dict[str, str]]:
     parts = [
         {"field": field, "sha256": entry["sha256"]}
         for field, entries in files.items()
@@ -86,7 +91,7 @@ def _canonical_files(files: dict[str, list[dict[str, Any]]]) -> list[dict[str, s
     return sorted(parts, key=lambda part: (part["field"], part["sha256"]))
 
 
-def canonical_request(record: dict[str, Any]) -> dict[str, Any]:
+def canonical_request(record: RequestRecord) -> dict[str, Any]:
     """Reduce a request record to the fields replay matches on.
 
     The top-level ``model`` field is ignored. JSON bodies compare as parsed
@@ -102,11 +107,11 @@ def canonical_request(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def canonical_text(record: dict[str, Any]) -> str:
+def canonical_text(record: RequestRecord) -> str:
     return json.dumps(canonical_request(record), indent=2, sort_keys=True, ensure_ascii=False)
 
 
-def request_diff(expected: dict[str, Any], actual: dict[str, Any]) -> str | None:
+def request_diff(expected: RequestRecord, actual: RequestRecord) -> str | None:
     """Return a unified diff of two request records, or None when they match."""
     expected_text = canonical_text(expected)
     actual_text = canonical_text(actual)

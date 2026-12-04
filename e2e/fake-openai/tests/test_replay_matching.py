@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 
 from fastapi.testclient import TestClient
 
@@ -188,3 +189,41 @@ def test_speech_replays_audio_bytes(replay_settings, make_scenario):
     assert response.status_code == 200
     assert response.content == b"ID3-fake-mp3"
     assert response.headers["content-type"].startswith("audio/mpeg")
+
+
+def test_replay_preserves_recorded_error_status(replay_settings, make_scenario):
+    make_scenario(
+        "demo",
+        [
+            {
+                "endpoint": "/v1/chat/completions",
+                "request": CHAT,
+                "response": {"error": {"message": "rate limited"}},
+                "status_code": 429,
+            }
+        ],
+    )
+    client = TestClient(create_app(replay_settings))
+    client.post("/__scenario", json={"id": "demo"})
+
+    response = client.post("/v1/chat/completions", json=CHAT)
+    assert response.status_code == 429
+    assert response.json()["error"]["message"] == "rate limited"
+
+
+def test_older_fixture_without_status_defaults_to_200(replay_settings, make_scenario):
+    root = make_scenario(
+        "demo",
+        [{"endpoint": "/v1/chat/completions", "request": CHAT, "response": CHAT_RESPONSE}],
+    )
+    manifest_path = root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["calls"][0].pop("status_code", None)
+    manifest_path.write_text(json.dumps(manifest))
+
+    client = TestClient(create_app(replay_settings))
+    client.post("/__scenario", json={"id": "demo"})
+    response = client.post("/v1/chat/completions", json=CHAT)
+
+    assert response.status_code == 200
+    assert response.json()["id"] == "chatcmpl-1"

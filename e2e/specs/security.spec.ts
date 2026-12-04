@@ -12,7 +12,7 @@ import {
   listStories,
 } from '../support/api'
 import { decryptWithKey, generateKnownKey } from '../support/crypto'
-import { closeDb, getStoryRow } from '../support/db'
+import { closeDb, getStoryRow, type StoryRow as DbStoryRow } from '../support/db'
 import {
   openStubbedSummary,
   SYNTHETIC_GROUNDED_SUMMARY,
@@ -24,13 +24,20 @@ const DISTINCTIVE_PHRASE = 'zapach wilgotnej ziemi'
 let ownerToken: string | null = null
 let completedStoryId: string | null = null
 
+function assertStoryRow(row: DbStoryRow | null): asserts row is DbStoryRow {
+  expect(row).not.toBeNull()
+}
+
 test.afterAll(async () => {
   try {
     if (ownerToken && completedStoryId) {
       try {
         await deleteStory(ownerToken, completedStoryId)
-      } catch {
-        // Already deleted by the journey or a previous cleanup pass.
+      } catch (error) {
+        // The journey may already have deleted it; anything else is a defect.
+        if (!(error instanceof E2ESeedError) || error.status !== 404) {
+          throw error
+        }
       }
     }
   } finally {
@@ -75,8 +82,7 @@ test('a UI-completed Story stores ciphertext and stays private', async ({
   ownerToken = token
 
   const row = await getStoryRow(story.id)
-  expect(row).not.toBeNull()
-  if (!row) return
+  assertStoryRow(row)
 
   // Stored Title and Narrative are ciphertext, never the plaintext.
   expect(row.status).toBe('complete')
@@ -104,7 +110,7 @@ test('a UI-completed Story stores ciphertext and stays private', async ({
     ownershipError = error
   }
   expect(ownershipError).toBeInstanceOf(E2ESeedError)
-  expect((ownershipError as E2ESeedError).status).toBe(404)
+  expect(ownershipError).toMatchObject({ status: 404 })
 
   const secondStories = await listStories(second.idToken)
   expect(secondStories.map((item) => item.id)).not.toContain(story.id)

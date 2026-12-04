@@ -33,6 +33,24 @@ mints a second Storyteller through the Auth emulator and asserts that reading
 or listing the first Storyteller's Story returns 404. No test-only backend
 routes, auth bypasses, or live OpenAI calls are involved.
 
+## Manual capture still required
+
+Some journeys need a human to record the OpenAI fixtures; the automated gate
+replays a checked-in capture instead of driving the capture itself. The
+following scenarios have no committed fixtures yet and must be captured with
+the workflow below before their journeys can run in replay:
+
+- `captured-grounded`
+- `captured-refusal`
+- `meta-story`
+- `english-toggle`
+
+The security journey (#137) stubs the AI completion boundary with a synthetic,
+grounded response because the real captured-story journey is ticket #130 and
+those fixtures require manual capture. The rest of that journey stays real: the
+Summary screen encrypts client-side and calls the real narrative endpoint. The
+stub is a deliberate, documented limitation, not a hidden bypass.
+
 ## Capture workflow
 
 The fake OpenAI proxy runs in `capture` mode for a capture session. It rewrites
