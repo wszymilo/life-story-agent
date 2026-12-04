@@ -5,7 +5,7 @@ from api.langfuse_config import report_generation_usage
 from api.logging_config import get_logger
 from langfuse import observe
 from config import get_settings
-from openai import AsyncOpenAI
+from services.openai_client import create_openai_client
 from services.openai_utils import raise_openai_error
 from services.storage import StorageService
 
@@ -40,7 +40,7 @@ async def transcribe_audio_data(
     if not audio_data or len(audio_data) == 0:
         raise RuntimeError("Transcription failed: No audio data")
 
-    client = AsyncOpenAI(api_key=settings.openai_api_key)
+    client = create_openai_client(api_key=settings.openai_api_key)
 
     audio_file = io.BytesIO(audio_data)
     audio_file.name = "recording.webm"

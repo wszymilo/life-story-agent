@@ -5,7 +5,7 @@ from api.logging_config import get_logger
 from langfuse import observe
 from api.schemas.interview import FollowUpQuestion, TranscriptAnalysis
 from config import get_settings
-from openai import AsyncOpenAI
+from services.openai_client import create_openai_client
 from services.openai_utils import raise_openai_error
 
 settings = get_settings()
@@ -55,7 +55,7 @@ async def analyze_transcript(
     if not transcript or not transcript.strip():
         raise ValueError("Transcript cannot be empty")
 
-    client = AsyncOpenAI(api_key=settings.openai_api_key)
+    client = create_openai_client(api_key=settings.openai_api_key)
 
     display_language = get_language_display(language)
     transcript_length = len(transcript)
@@ -140,7 +140,7 @@ async def generate_follow_up_question(
     if not transcript or not transcript.strip():
         raise ValueError("Transcript cannot be empty")
 
-    client = AsyncOpenAI(api_key=settings.openai_api_key)
+    client = create_openai_client(api_key=settings.openai_api_key)
 
     display_language = get_language_display(language)
     transcript_length = len(transcript)

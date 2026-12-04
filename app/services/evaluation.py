@@ -7,7 +7,7 @@ from config import get_settings
 from db.client import get_pool
 from db.repositories import EvaluationRepository
 from fastapi import BackgroundTasks
-from openai import AsyncOpenAI
+from services.openai_client import create_openai_client
 
 settings = get_settings()
 logger = get_logger()
@@ -24,7 +24,7 @@ async def evaluate_output(
         logger.warning("eval_skipped_no_api_key")
         return None
 
-    client = AsyncOpenAI(api_key=settings.openai_api_key)
+    client = create_openai_client(api_key=settings.openai_api_key)
 
     eval_prompt = f"""Rate this {eval_type} on a scale of 1-5:
 - factual_accuracy: Does it accurately reflect the source content?
@@ -83,7 +83,7 @@ async def evaluate_question(
         logger.warning("question_eval_skipped_no_api_key")
         return None
 
-    client = AsyncOpenAI(api_key=settings.openai_api_key)
+    client = create_openai_client(api_key=settings.openai_api_key)
 
     eval_prompt = f"""Rate this follow-up question on a scale of 1-5:
 - relevance: Does the question relate to the transcript content?

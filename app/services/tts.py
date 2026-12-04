@@ -4,7 +4,7 @@ from typing import Literal, cast
 from api.logging_config import get_logger
 from langfuse import observe
 from config import get_settings
-from openai import AsyncOpenAI
+from services.openai_client import create_openai_client
 from services.openai_utils import raise_openai_error
 
 settings = get_settings()
@@ -48,7 +48,7 @@ async def generate_speech(
     if response_format not in VALID_FORMATS:
         raise ValueError(f"Invalid format. Valid options: {VALID_FORMATS}")
 
-    client = AsyncOpenAI(api_key=settings.openai_api_key)
+    client = create_openai_client(api_key=settings.openai_api_key)
 
     content_type_map = {
         "mp3": "audio/mpeg",
