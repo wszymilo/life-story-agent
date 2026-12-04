@@ -10,6 +10,7 @@ import {
   onAuthStateChanged,
   User,
 } from 'firebase/auth'
+import { connectToAuthEmulatorIfConfigured } from './authEmulator'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -22,6 +23,7 @@ const firebaseConfig = {
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]
 
 export const auth = getAuth(app)
+connectToAuthEmulatorIfConfigured(auth)
 export const googleProvider = new GoogleAuthProvider()
 
 export function isEmailLink(url: string): boolean {

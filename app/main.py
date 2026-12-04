@@ -112,9 +112,13 @@ async def startup():
             logger.error("database_pool_init_failed", error=str(e))
 
     from services.firebase_auth import init_firebase
-    if settings.firebase_credentials:
+    if settings.firebase_credentials or settings.firebase_auth_emulator_host:
         try:
-            init_firebase(settings.firebase_credentials)
+            init_firebase(
+                settings.firebase_credentials or None,
+                settings.firebase_auth_emulator_host or None,
+                settings.firebase_project_id or None,
+            )
             logger.info("firebase_auth_initialized", project_id=settings.firebase_project_id)
         except Exception as e:
             logger.error("firebase_init_failed", error=str(e))
