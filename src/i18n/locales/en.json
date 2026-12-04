@@ -56,7 +56,8 @@
     "signInWithEmail": "Sign in with Email",
     "or": "or",
     "signingInWithGoogle": "Signing in with Google...",
-    "pleaseWait": "Please wait..."
+    "pleaseWait": "Please wait...",
+    "backToOptions": "Back to sign-in options"
   },
   "onboarding": {
     "welcome": "Welcome",

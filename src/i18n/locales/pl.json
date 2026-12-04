@@ -56,7 +56,8 @@
     "signInWithEmail": "Zaloguj się przez email",
     "or": "lub",
     "signingInWithGoogle": "Logowanie przez Google...",
-    "pleaseWait": "Proszę czekać..."
+    "pleaseWait": "Proszę czekać...",
+    "backToOptions": "Wróć do opcji logowania"
   },
   "onboarding": {
     "welcome": "Witaj",

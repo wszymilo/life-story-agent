@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -63,10 +63,12 @@ export function SummaryScreen() {
   const [isOwnWords, setIsOwnWords] = useState(false)
   const [attachingOwnWords, setAttachingOwnWords] = useState(false)
   const [error, setError] = useState<string>('')
+  const loadInFlight = useRef(false)
   const { play, isPlaying } = useAudioPlayer()
 
   const loadEvent = useCallback(async () => {
-    if (!eventId || !key) return
+    if (!eventId || !key || loadInFlight.current) return
+    loadInFlight.current = true
 
     try {
       setState('loading')
@@ -157,6 +159,8 @@ export function SummaryScreen() {
     } catch (err) {
       setError(extractErrorMessage(err, t('summary.generateError')))
       setState('error')
+    } finally {
+      loadInFlight.current = false
     }
   }, [eventId, key, t])
 
@@ -313,7 +317,7 @@ export function SummaryScreen() {
         </div>
 
         {error && (
-          <p className="text-red-600 text-center mb-4">{error}</p>
+          <p className="text-red-600 text-lg text-center mb-4">{error}</p>
         )}
 
         <div className="flex flex-col gap-3">
@@ -338,7 +342,7 @@ export function SummaryScreen() {
           <button
             type="button"
             onClick={handleConfirm}
-            className="w-full py-4 min-h-12 bg-green-600 text-white text-lg rounded-xl font-medium hover:bg-green-700"
+            className="w-full py-4 min-h-12 bg-green-700 text-white text-lg rounded-xl font-medium hover:bg-green-800"
           >
             {t('summary.saveAndContinue')}
           </button>

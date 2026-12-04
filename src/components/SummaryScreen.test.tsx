@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { StrictMode } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SummaryScreen } from './SummaryScreen'
@@ -102,6 +103,27 @@ describe('SummaryScreen', () => {
       summary: 'enc:Narrative text',
       time_anchor_date: null,
     })
+  })
+
+  it('completes and attaches the narrative once when effects run twice', async () => {
+    mockCompleteEvent.mockResolvedValue({
+      id: 'evt-1',
+      title: 'My Story',
+      summary: 'Narrative text',
+      status: 'complete',
+      time_anchor_date: null,
+    })
+
+    render(
+      <StrictMode>
+        <SummaryScreen />
+      </StrictMode>
+    )
+
+    await waitFor(() => {
+      expect(mockAttachNarrative).toHaveBeenCalledTimes(1)
+    })
+    expect(mockCompleteEvent).toHaveBeenCalledTimes(1)
   })
 
   it('renders the narrative as read-only text', async () => {
