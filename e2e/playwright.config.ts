@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 import { ARTIFACTS_DIR, STORYTELLER_STATE } from './support/paths'
 
+// The capture project is operator-only. Keep it out of the normal replay run.
+const captureMode = process.env.E2E_CAPTURE === '1'
+
 export default defineConfig({
   testDir: './specs',
   outputDir: ARTIFACTS_DIR,
@@ -32,6 +35,21 @@ export default defineConfig({
         locale: 'pl-PL',
       },
     },
+    ...(captureMode
+      ? [
+          {
+            name: 'capture',
+            testDir: './capture',
+            dependencies: ['setup'],
+            use: {
+              ...devices['Desktop Chrome'],
+              storageState: STORYTELLER_STATE,
+              locale: 'pl-PL',
+              headless: false,
+            },
+          },
+        ]
+      : []),
   ],
   webServer: {
     command: 'VITE_E2E_HTTP=1 npm run dev',

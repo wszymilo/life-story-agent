@@ -1,0 +1,116 @@
+# Testing
+
+This page covers the E2E harness. For the replay gate and stack prerequisites,
+see the "End-to-End (Playwright)" section in `README.md`. This page focuses on
+the operator capture workflow that records OpenAI interactions into scenario
+fixtures.
+
+## Capture workflow
+
+The fake OpenAI proxy runs in `capture` mode for a capture session. It rewrites
+each outbound request to the chosen per-endpoint model, forwards to real OpenAI,
+and writes requests, responses, audio, transcripts, and the manifest into
+`e2e/fixtures/openai/<scenario>/`.
+
+### Command
+
+```bash
+npm run e2e:capture -- --scenario <id> \
+  [--chat-model <id>] \
+  [--tts-model <id>] \
+  [--transcription-model <id>]
+```
+
+The model flags are optional. Omitted flags use the pinned defaults:
+
+| Endpoint | Flag | Default |
+| --- | --- | --- |
+| `/v1/chat/completions` | `--chat-model` | `gpt-4o-mini` |
+| `/v1/audio/speech` | `--tts-model` | `gpt-4o-mini-tts` |
+| `/v1/audio/transcriptions` | `--transcription-model` | `whisper-1` |
+
+The script resolves the effective models once and passes them to the proxy with
+`POST /__scenario` as `{ "id": "<scenario>", "models": { ... } }`. The proxy
+applies the same pinned defaults for any missing model key. Both the script and
+the manifest show the effective models for the session.
+
+### API key
+
+The real `OPENAI_API_KEY` comes only from the process environment:
+
+```bash
+export OPENAI_API_KEY=sk-...
+npm run e2e:capture -- --scenario captured-grounded
+```
+
+Never read it from a committed file and never write it to fixtures or logs. The
+backend still talks to the local proxy with a dummy key; only the proxy sees the
+real key. Set `OPENAI_UPSTREAM_BASE_URL` to override the upstream base URL
+(default `https://api.openai.com/v1`).
+
+### What happens
+
+1. The script starts Postgres, the proxy in capture mode, the Auth emulator, and
+   uvicorn, using the same env as the replay gate.
+2. It selects the scenario and effective models through `POST /__scenario`.
+3. A headed Chromium opens at `/` using the persisted setup state. The operator
+   performs the scripted synthetic story, then resumes or stops the test.
+4. The proxy writes the scenario folder and manifest as calls happen.
+5. On exit the script prints the fixture directory and reminds the operator to
+   sanitize before committing.
+
+### Scenario folder
+
+```text
+e2e/fixtures/openai/<scenario>/
+  manifest.json
+  requests/      # recorded requests, one file per call
+  responses/     # recorded responses (JSON, SSE, or audio)
+  audio/         # uploaded transcription audio
+  transcripts/   # transcribed text
+```
+
+`manifest.json` records the scenario id, the effective per-endpoint models, the
+prompt version, the capture date, input references, and the ordered calls.
+
+### Dry run
+
+`--dry-run` prints the planned scenario, effective models, upstream, and the
+`POST /__scenario` body without starting the stack, contacting OpenAI, or
+requiring a key. It exists for checking flag parsing and env wiring.
+
+```bash
+./scripts/e2e.sh --capture --scenario captured-grounded --dry-run
+```
+
+This is an operator/debug aid only. It does not capture anything.
+
+### Recapture triggers
+
+Recapture a scenario when any of these change:
+
+- a prompt used by the scenario,
+- a per-endpoint model,
+- a response schema the frontend or backend parses,
+- the core flow the scenario drives.
+
+Recapture only the affected scenarios, not the whole matrix.
+
+### Sanitization checklist
+
+Before committing captured fixtures, scan every file in the scenario folder:
+
+- [ ] No API keys or bearer tokens.
+- [ ] No email addresses.
+- [ ] No real names.
+- [ ] No auth tokens or session identifiers.
+- [ ] No real Storyteller content.
+
+Use synthetic stories only. If a real voice is used for realism, obtain explicit
+consent, keep it outside the repository, and keep it out of CI artifacts.
+
+### Untracked capture data
+
+Capture logs go to `e2e/capture-logs/`. Raw exploratory runs go to
+`e2e/fixtures/openai/**/raw-runs/`. Both stay untracked. Committed fixtures
+remain trackable so they can be reviewed like code.
