@@ -7,6 +7,12 @@
  */
 import { errors, type Page } from '@playwright/test'
 
+declare global {
+  interface Window {
+    gapi?: { iframes?: unknown }
+  }
+}
+
 const AUTH_IFRAME = 'iframe[src*="/emulator/auth/iframe"]'
 const RELAY_TIMEOUT_MS = 15_000
 const POPUP_STEP_TIMEOUT_MS = 8_000
@@ -31,7 +37,7 @@ async function waitForAuthRelay(page: Page): Promise<void> {
 
   try {
     await frame.waitForFunction(
-      () => Boolean((window as unknown as { gapi?: { iframes?: unknown } }).gapi?.iframes),
+      () => Boolean(window.gapi?.iframes),
       undefined,
       { timeout: RELAY_TIMEOUT_MS },
     )

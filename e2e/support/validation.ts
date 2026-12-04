@@ -19,6 +19,14 @@ export function expectString(value: unknown, field: string): string {
   return value
 }
 
+/** Return a required number field or throw a labelled error. */
+export function expectNumber(value: unknown, field: string): number {
+  if (typeof value !== 'number') {
+    throw new Error(`${field} must be a number`)
+  }
+  return value
+}
+
 /** Return a string field that may be null, or throw a labelled error. */
 export function expectNullableString(
   value: unknown,

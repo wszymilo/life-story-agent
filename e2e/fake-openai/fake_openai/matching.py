@@ -108,6 +108,7 @@ def canonical_request(record: RequestRecord) -> dict[str, Any]:
 
 
 def canonical_text(record: RequestRecord) -> str:
+    """Render a request record as stable, human-readable JSON for diffs."""
     return json.dumps(canonical_request(record), indent=2, sort_keys=True, ensure_ascii=False)
 
 
