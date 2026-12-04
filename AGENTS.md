@@ -63,7 +63,8 @@ npm run build
 Full local CI:
 
 ```bash
-./scripts/ci-local.sh
+./scripts/ci-local.sh                 # fast pre-push checks
+./scripts/ci-local.sh <ticket-number> # also verify the ticket's acceptance criteria
 ```
 
 Manual local run: backend at `http://localhost:8000` with health at `/health`; frontend
@@ -82,16 +83,27 @@ may run in parallel, each in its own worktree and branch. Every change ships wit
 Use `/home/wszymilo/code/PY/.worktrees` as the root location for creating git worktrees.
 Worktree directory name follows `wt-<unique slug>` format.
 
+### Acceptance criteria
+
+A ticket's acceptance criteria are its contract. An implementer is not done until every
+criterion is met, proven by a test or a documented manual check, and ticked on the issue.
+The orchestrator includes the ticket's criteria in every implementer prompt and every
+`/code-review` brief, and runs `scripts/check-acceptance-criteria.sh <ticket>` before
+merging the ticket. An unticked or unproven criterion is blocking; an unmet criterion means
+the ticket is not done.
+
 ### Review gate
 
 The orchestrator runs the review. Before a ticket merges to the integration branch:
 
 1. Merge the current integration branch tip into the ticket branch and resolve conflicts.
-2. Run `/code-review <base>`, where base is the ticket's integration base SHA. The review
+2. Verify every acceptance criterion is met and ticked with evidence, then run
+   `scripts/check-acceptance-criteria.sh <ticket>`.
+3. Run `/code-review <base>`, where base is the ticket's integration base SHA. The review
    covers Standards and Spec.
-3. Fix every documented-standard breach and every spec gap. Record the reviewed SHA.
-4. Run `/code-review <reviewed-sha>` on the remediation diff. Repeat until clean.
-5. Merge only with a clean review record.
+4. Fix every documented-standard breach and every spec gap. Record the reviewed SHA.
+5. Run `/code-review <reviewed-sha>` on the remediation diff. Repeat until clean.
+6. Merge only with a clean review record.
 
 The final integration review still runs after all tickets. See
 `docs/agents/workflow.md` for the review-record template and stop rule.

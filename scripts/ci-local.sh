@@ -4,6 +4,10 @@ set -euo pipefail
 # Local CI Script
 # Replicates the checks from .github/workflows/ci.yml for local validation.
 # Run this before pushing to catch issues early.
+#
+# Usage:
+#   ./scripts/ci-local.sh                 # fast pre-push checks
+#   ./scripts/ci-local.sh <ticket-number> # also verify the ticket's acceptance criteria
 
 # Colors
 RED='\033[0;31m'
@@ -12,9 +16,34 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ACCEPTANCE_TICKET="${1:-}"
+
 # Track failures
+AC_FAILED=0
 BACKEND_FAILED=0
 FRONTEND_FAILED=0
+
+# ---------------------------------------------------------------------------
+# Acceptance criteria (optional)
+# ---------------------------------------------------------------------------
+echo -e "${BLUE}==================================${NC}"
+echo -e "${BLUE}  Acceptance Criteria${NC}"
+echo -e "${BLUE}==================================${NC}"
+echo ""
+
+if [ -n "$ACCEPTANCE_TICKET" ]; then
+    if "$SCRIPT_DIR/check-acceptance-criteria.sh" "$ACCEPTANCE_TICKET"; then
+        echo -e "${GREEN}  OK: acceptance criteria ticked${NC}"
+    else
+        echo -e "${RED}  FAIL: acceptance criteria incomplete${NC}"
+        AC_FAILED=1
+    fi
+else
+    echo -e "${YELLOW}  No ticket supplied; skipping (run: $0 <ticket-number>)${NC}"
+fi
+
+echo ""
 
 # ---------------------------------------------------------------------------
 # Backend
@@ -127,6 +156,14 @@ echo -e "${BLUE}  CI Summary${NC}"
 echo -e "${BLUE}==================================${NC}"
 echo ""
 
+if [ -n "$ACCEPTANCE_TICKET" ]; then
+    if [ $AC_FAILED -eq 0 ]; then
+        echo -e "${GREEN}Acceptance criteria: PASS${NC}"
+    else
+        echo -e "${RED}Acceptance criteria: FAIL${NC}"
+    fi
+fi
+
 if [ $BACKEND_FAILED -eq 0 ]; then
     echo -e "${GREEN}Backend: PASS ✅${NC}"
 else
@@ -141,7 +178,7 @@ fi
 
 echo ""
 
-if [ $BACKEND_FAILED -eq 0 ] && [ $FRONTEND_FAILED -eq 0 ]; then
+if [ $AC_FAILED -eq 0 ] && [ $BACKEND_FAILED -eq 0 ] && [ $FRONTEND_FAILED -eq 0 ]; then
     echo -e "${GREEN}All checks passed! Ready to push.${NC}"
     exit 0
 else
