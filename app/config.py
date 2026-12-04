@@ -26,6 +26,7 @@ class Settings:
     eval_sample_rate: float = 0.1
     firebase_credentials: str = ""
     firebase_project_id: str = ""
+    firebase_auth_emulator_host: str = ""
 
     def __init__(self) -> None:
         self.database_url = os.getenv("DATABASE_URL", "")
@@ -48,6 +49,11 @@ class Settings:
         self.eval_sample_rate = float(os.getenv("EVAL_SAMPLE_RATE", "0.1"))
         self.firebase_credentials = os.getenv("FIREBASE_CREDENTIALS", "")
         self.firebase_project_id = os.getenv("FIREBASE_PROJECT_ID", "")
+        self.firebase_auth_emulator_host = os.getenv("FIREBASE_AUTH_EMULATOR_HOST", "")
+        if self.firebase_auth_emulator_host and self.environment.lower() == "production":
+            raise ValueError(
+                "FIREBASE_AUTH_EMULATOR_HOST must not be set in production"
+            )
 
 
 @lru_cache
