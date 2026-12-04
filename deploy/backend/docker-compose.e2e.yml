@@ -1,0 +1,23 @@
+# Dedicated Postgres for the Playwright E2E stack. Brought up and torn down by
+# scripts/e2e.sh with a separate compose project so it never touches dev data.
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: "no"
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: life_story_agent_e2e
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: devpassword
+    volumes:
+      - e2e_pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d life_story_agent_e2e"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  e2e_pgdata:
