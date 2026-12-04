@@ -9,21 +9,6 @@ import { generateKnownKey } from '../support/crypto'
 import { ONBOARDING_STATE, STORYTELLER_STATE } from '../support/paths'
 import { openStubbedSummary } from '../support/stub-completion'
 
-let summaryOwnerToken: string | null = null
-let summaryStoryId: string | null = null
-
-test.afterAll(async () => {
-  if (!summaryOwnerToken || !summaryStoryId) return
-  try {
-    await deleteStory(summaryOwnerToken, summaryStoryId)
-  } catch (error) {
-    // A failed delete that is not a 404 is a real cleanup defect.
-    if (!(error instanceof E2ESeedError) || error.status !== 404) {
-      throw error
-    }
-  }
-})
-
 test.describe('login screen', () => {
   // A fresh browser state: no Firebase session and no persisted key.
   test.use({ storageState: { cookies: [], origins: [] } })
@@ -79,6 +64,21 @@ test.describe('recording screen', () => {
 
 test.describe('summary screen', () => {
   test.use({ storageState: STORYTELLER_STATE })
+
+  let summaryOwnerToken: string | null = null
+  let summaryStoryId: string | null = null
+
+  test.afterAll(async () => {
+    if (!summaryOwnerToken || !summaryStoryId) return
+    try {
+      await deleteStory(summaryOwnerToken, summaryStoryId)
+    } catch (error) {
+      // A failed delete that is not a 404 is a real cleanup defect.
+      if (!(error instanceof E2ESeedError) || error.status !== 404) {
+        throw error
+      }
+    }
+  })
 
   test('meets accessibility requirements', async ({ page }) => {
     const token = getPersistedIdToken()

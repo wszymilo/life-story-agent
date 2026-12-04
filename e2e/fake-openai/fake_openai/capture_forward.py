@@ -23,30 +23,36 @@ async def capture_response(
 ) -> Response:
     """Record the request, forward it upstream, and record and replay the result."""
     if session is None:
-        return JSONResponse(
-            {
-                "error": "no_scenario",
-                "message": "POST /__scenario before capturing requests",
-            },
-            status_code=500,
+        return _capture_error("no_scenario", "POST /__scenario before capturing requests")
+    if not settings.api_key:
+        return _capture_error(
+            "missing_api_key", "OPENAI_API_KEY is required in capture mode"
         )
 
     endpoint = incoming["endpoint"]
     index, request_path = session.record_request(endpoint, request_record(incoming))
-
-    if not settings.api_key:
-        return JSONResponse(
-            {
-                "error": "missing_api_key",
-                "message": "OPENAI_API_KEY is required in capture mode",
-            },
-            status_code=500,
-        )
-
     transcription_index = _record_input_audio(session, endpoint, incoming)
     model = session.models[ENDPOINT_MODEL_KEYS[endpoint]]
     upstream = await _forward(client, settings, endpoint, incoming, model)
+    return _record_and_build_response(
+        session, index, endpoint, request_path, transcription_index, upstream
+    )
 
+
+def _capture_error(code: str, message: str) -> JSONResponse:
+    """Return a capture-mode error response for a missing precondition."""
+    return JSONResponse({"error": code, "message": message}, status_code=500)
+
+
+def _record_and_build_response(
+    session: CaptureSession,
+    index: int,
+    endpoint: str,
+    request_path: str,
+    transcription_index: int | None,
+    upstream: httpx.Response,
+) -> Response:
+    """Persist the upstream response, manifest call, and replay its body."""
     content = upstream.content
     content_type = upstream.headers.get("content-type", "application/octet-stream")
     response_path = session.record_response(index, endpoint, content, content_type)
