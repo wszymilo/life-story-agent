@@ -53,5 +53,6 @@ e2e/artifacts/
 playwright-report/
 test-results/
 e2e/fixtures/openai/**/raw-runs/
+e2e/capture-logs/
 firebase-debug.log*
 .firebase/
