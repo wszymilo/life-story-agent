@@ -92,6 +92,9 @@ The orchestrator includes the ticket's criteria in every implementer prompt and 
 merging the ticket. An unticked or unproven criterion is blocking; an unmet criterion means
 the ticket is not done.
 
+Before writing an invariant ("the only", "all other"), apply the
+[Spec invariants](docs/agents/workflow.md#spec-invariants) rule.
+
 ### Review gate
 
 The orchestrator runs the review. Before a ticket merges to the integration branch:
