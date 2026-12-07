@@ -35,6 +35,22 @@ REVIEWER_REQUEST = {
         },
     },
 }
+REVIEWER_SCENARIO = [
+    {
+        "endpoint": "/v1/chat/completions",
+        "request": REVIEWER_REQUEST,
+        "response": {
+            "id": "chatcmpl-recorded",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": "recorded"},
+                    "finish_reason": "stop",
+                }
+            ],
+        },
+    }
+]
 
 
 def _capture_settings(fixtures_dir: Path) -> Settings:
@@ -141,25 +157,7 @@ def test_force_refusal_rejects_non_boolean(fixtures_dir):
 
 
 def test_replay_ignores_force_refusal(replay_settings, make_scenario):
-    make_scenario(
-        "demo",
-        [
-            {
-                "endpoint": "/v1/chat/completions",
-                "request": REVIEWER_REQUEST,
-                "response": {
-                    "id": "chatcmpl-recorded",
-                    "choices": [
-                        {
-                            "index": 0,
-                            "message": {"role": "assistant", "content": "recorded"},
-                            "finish_reason": "stop",
-                        }
-                    ],
-                },
-            }
-        ],
-    )
+    make_scenario("demo", REVIEWER_SCENARIO)
     client = TestClient(create_app(replay_settings))
     selected = client.post("/__scenario", json={"id": "demo", "force_refusal": True})
     assert selected.status_code == 200
@@ -171,25 +169,7 @@ def test_replay_ignores_force_refusal(replay_settings, make_scenario):
 
 
 def test_replay_ignores_malformed_force_refusal(replay_settings, make_scenario):
-    make_scenario(
-        "demo",
-        [
-            {
-                "endpoint": "/v1/chat/completions",
-                "request": REVIEWER_REQUEST,
-                "response": {
-                    "id": "chatcmpl-recorded",
-                    "choices": [
-                        {
-                            "index": 0,
-                            "message": {"role": "assistant", "content": "recorded"},
-                            "finish_reason": "stop",
-                        }
-                    ],
-                },
-            }
-        ],
-    )
+    make_scenario("demo", REVIEWER_SCENARIO)
     client = TestClient(create_app(replay_settings))
 
     selected = client.post("/__scenario", json={"id": "demo", "force_refusal": "yes"})
