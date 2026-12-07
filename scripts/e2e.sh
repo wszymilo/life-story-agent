@@ -26,6 +26,7 @@ DEFAULT_TRANSCRIPTION_MODEL="whisper-1"
 CAPTURE=0
 DRY_RUN=0
 STACK_ONLY=0
+FORCE_REFUSAL=0
 SCENARIO=""
 CHAT_MODEL=""
 TTS_MODEL=""
@@ -46,6 +47,9 @@ Options:
   --chat-model <id>             Capture chat model (default: gpt-4o-mini)
   --tts-model <id>              Capture TTS model (default: gpt-4o-mini-tts)
   --transcription-model <id>    Capture transcription model (default: whisper-1)
+  --force-refusal               Force the grounding reviewer to answer ungrounded,
+                                driving the retry loop to a refusal for
+                                `captured-refusal` capture (capture mode only)
   --dry-run                     Print the planned capture config and exit
                                 (operator/debug only; no stack, no network)
   --stack-only                  Boot the stack and wait until Ctrl+C; do not run Playwright
@@ -64,6 +68,7 @@ Examples:
   npm run e2e:capture -- --scenario captured-grounded
   npm run e2e:capture -- --scenario captured-grounded --chat-model gpt-4o-mini
   ./scripts/e2e.sh --capture --scenario captured-grounded --dry-run
+  ./scripts/e2e.sh --capture --scenario captured-refusal --force-refusal
 
 Prerequisites: Docker, Node 20+, uv, and `npx playwright install chromium`.
 EOF
@@ -112,6 +117,10 @@ while [ "$#" -gt 0 ]; do
       ;;
     --stack-only)
       STACK_ONLY=1
+      shift
+      ;;
+    --force-refusal)
+      FORCE_REFUSAL=1
       shift
       ;;
     --ui)
@@ -180,7 +189,11 @@ fi
 
 MODELS_JSON=$(printf '{"chat":"%s","tts":"%s","transcription":"%s"}' \
   "$EFFECTIVE_CHAT_MODEL" "$EFFECTIVE_TTS_MODEL" "$EFFECTIVE_TRANSCRIPTION_MODEL")
-SCENARIO_PAYLOAD=$(printf '{"id":"%s","models":%s}' "$SCENARIO" "$MODELS_JSON")
+SCENARIO_PAYLOAD=$(printf '{"id":"%s","models":%s' "$SCENARIO" "$MODELS_JSON")
+if [ "$FORCE_REFUSAL" -eq 1 ]; then
+  SCENARIO_PAYLOAD+=",\"force_refusal\":true"
+fi
+SCENARIO_PAYLOAD+="}"
 SCENARIO_DIR="$FIXTURES_ROOT/$SCENARIO"
 
 if [ "$CAPTURE" -eq 1 ] && [ "$DRY_RUN" -eq 1 ]; then
@@ -189,6 +202,11 @@ if [ "$CAPTURE" -eq 1 ] && [ "$DRY_RUN" -eq 1 ]; then
   echo "  Chat model:          $EFFECTIVE_CHAT_MODEL"
   echo "  TTS model:           $EFFECTIVE_TTS_MODEL"
   echo "  Transcription model: $EFFECTIVE_TRANSCRIPTION_MODEL"
+  if [ "$FORCE_REFUSAL" -eq 1 ]; then
+    echo "  Force refusal:       enabled (reviewer answered ungrounded)"
+  else
+    echo "  Force refusal:       disabled"
+  fi
   echo "  Proxy mode:          capture"
   echo "  Upstream:            $UPSTREAM_BASE_URL"
   if [ -n "${OPENAI_API_KEY:-}" ]; then
