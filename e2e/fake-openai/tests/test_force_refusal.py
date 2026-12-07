@@ -168,3 +168,14 @@ def test_replay_ignores_force_refusal(replay_settings, make_scenario):
     response = client.post("/v1/chat/completions", json=REVIEWER_REQUEST)
     assert response.status_code == 200
     assert response.json()["id"] == "chatcmpl-recorded"
+
+
+def test_replay_ignores_malformed_force_refusal(replay_settings, make_scenario):
+    make_scenario(
+        "demo",
+        [{"endpoint": "/v1/chat/completions", "request": REVIEWER_REQUEST, "response": {}}],
+    )
+    client = TestClient(create_app(replay_settings))
+
+    selected = client.post("/__scenario", json={"id": "demo", "force_refusal": "yes"})
+    assert selected.status_code == 200
