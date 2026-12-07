@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import json
+
 import httpx
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from fake_openai.capture import CaptureSession
-from fake_openai.matching import ENDPOINT_MODEL_KEYS
+from fake_openai.matching import model_for
 from fake_openai.records import ParsedRequest
 from fake_openai.request_records import request_record
 from fake_openai.settings import Settings
 from fake_openai.streaming import iter_sse_chunks
 
 TRANSCRIPTIONS_ENDPOINT = "/v1/audio/transcriptions"
+CHAT_ENDPOINT = "/v1/chat/completions"
+REFUSAL_REASON = "forced_refusal_for_fixture_capture"
 
 
 async def capture_response(
@@ -32,11 +36,71 @@ async def capture_response(
     endpoint = incoming["endpoint"]
     index, request_path = session.record_request(endpoint, request_record(incoming))
     transcription_index = _record_input_audio(session, endpoint, incoming)
-    model = session.models[ENDPOINT_MODEL_KEYS[endpoint]]
+
+    if session.force_refusal and _is_reviewer_request(incoming):
+        return _record_forced_refusal(
+            session, index, endpoint, request_path, transcription_index
+        )
+
+    model = model_for(session.models, endpoint)
     upstream = await _forward(client, settings, endpoint, incoming, model)
     return _record_and_build_response(
-        session, index, endpoint, request_path, transcription_index, upstream
+        session,
+        index,
+        endpoint,
+        request_path,
+        transcription_index,
+        upstream.content,
+        upstream.headers.get("content-type", "application/octet-stream"),
+        upstream.status_code,
     )
+
+
+def _record_forced_refusal(
+    session: CaptureSession,
+    index: int,
+    endpoint: str,
+    request_path: str,
+    transcription_index: int | None,
+) -> Response:
+    """Record a locally forged ungrounded reviewer verdict instead of forwarding."""
+    return _record_and_build_response(
+        session,
+        index,
+        endpoint,
+        request_path,
+        transcription_index,
+        _forced_refusal_content(session),
+        "application/json",
+        200,
+    )
+
+
+def _is_reviewer_request(incoming: ParsedRequest) -> bool:
+    """A grounding reviewer call is a chat completion carrying response_format."""
+    if incoming["endpoint"] != CHAT_ENDPOINT:
+        return False
+    body = incoming.get("body")
+    return isinstance(body, dict) and "response_format" in body
+
+
+def _forced_refusal_content(session: CaptureSession) -> bytes:
+    """Build a valid chat completion whose verdict is ungrounded with a fixed reason."""
+    verdict = json.dumps({"is_grounded": False, "reason": REFUSAL_REASON})
+    envelope = {
+        "id": "chatcmpl-forced-refusal",
+        "object": "chat.completion",
+        "created": 0,
+        "model": model_for(session.models, CHAT_ENDPOINT),
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": verdict},
+                "finish_reason": "stop",
+            }
+        ],
+    }
+    return json.dumps(envelope).encode("utf-8")
 
 
 def _capture_error(code: str, message: str) -> JSONResponse:
@@ -50,11 +114,11 @@ def _record_and_build_response(
     endpoint: str,
     request_path: str,
     transcription_index: int | None,
-    upstream: httpx.Response,
+    content: bytes,
+    content_type: str,
+    status_code: int,
 ) -> Response:
-    """Persist the upstream response, manifest call, and replay its body."""
-    content = upstream.content
-    content_type = upstream.headers.get("content-type", "application/octet-stream")
+    """Persist the response, manifest call, and replay its body."""
     response_path = session.record_response(index, endpoint, content, content_type)
     _record_transcript(session, transcription_index, content, content_type)
     stream = content_type.startswith("text/event-stream")
@@ -65,18 +129,18 @@ def _record_and_build_response(
         response_path,
         content_type,
         stream,
-        upstream.status_code,
+        status_code,
     )
 
     if stream:
         return StreamingResponse(
             iter_sse_chunks(content),
-            status_code=upstream.status_code,
+            status_code=status_code,
             media_type=content_type,
         )
     return Response(
         content=content,
-        status_code=upstream.status_code,
+        status_code=status_code,
         media_type=content_type,
     )
 

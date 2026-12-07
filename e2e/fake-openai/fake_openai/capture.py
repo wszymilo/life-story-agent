@@ -21,11 +21,13 @@ class CaptureSession:
         scenario: str,
         models: dict[str, str],
         prompt_version: str,
+        force_refusal: bool = False,
     ) -> None:
         """Start a fresh capture, replacing any existing scenario folder."""
         self.scenario = scenario
         self.models = dict(models)
         self.prompt_version = prompt_version
+        self.force_refusal = force_refusal
         self.root = fixtures_dir / scenario
         if self.root.exists():
             shutil.rmtree(self.root)

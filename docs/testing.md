@@ -45,6 +45,9 @@ the workflow below before their journeys can run in replay:
 - `meta-story`
 - `english-toggle`
 
+`captured-refusal` can be captured deterministically with `--force-refusal`
+(see "Forced refusal capture" below); the others depend on live model output.
+
 The security journey (#137) stubs the AI completion boundary with a synthetic,
 grounded response because the real captured-story journey is ticket #130 and
 those fixtures require manual capture. The rest of that journey stays real: the
@@ -64,7 +67,8 @@ and writes requests, responses, audio, transcripts, and the manifest into
 npm run e2e:capture -- --scenario <id> \
   [--chat-model <id>] \
   [--tts-model <id>] \
-  [--transcription-model <id>]
+  [--transcription-model <id>] \
+  [--force-refusal]
 ```
 
 The model flags are optional. Omitted flags use the pinned defaults:
@@ -93,6 +97,43 @@ Never read it from a committed file and never write it to fixtures or logs. The
 backend still talks to the local proxy with a dummy key; only the proxy sees the
 real key. Set `OPENAI_UPSTREAM_BASE_URL` to override the upstream base URL
 (default `https://api.openai.com/v1`).
+
+### Forced refusal capture
+
+`--force-refusal` makes the proxy answer the grounding reviewer with a fixed
+ungrounded verdict, so a `captured-refusal` fixture can be recorded without
+depending on the live model refusing. The flag is passed to `POST /__scenario`
+as `"force_refusal": true`. It is test infrastructure only; replay ignores it.
+
+The proxy detects the reviewer as the `/v1/chat/completions` call that carries
+`response_format`. With the flag on, that call is still recorded (request,
+response, and manifest entry) but is answered locally with a valid
+`chat.completion` (`finish_reason: "stop"`) whose content is
+`{"is_grounded": false, "reason": "forced_refusal_for_fixture_capture"}`.
+Every other call, generator, title, time-anchor, transcription, and TTS, still
+forwards to real OpenAI and records as today.
+
+The app still runs its real retry loop, so a `captured-refusal` capture records
+exactly six chat calls, in order:
+
+1. generator (no `response_format`)
+2. reviewer (`response_format`, forced ungrounded)
+3. regenerator (no `response_format`)
+4. reviewer (forced ungrounded)
+5. regenerator (no `response_format`)
+6. reviewer (forced ungrounded)
+
+After the third ungrounded verdict `NarrativeUngroundedError` raises, so no title
+or time-anchor call follows.
+
+```bash
+export OPENAI_API_KEY=sk-...
+npm run e2e:capture -- --scenario captured-refusal --force-refusal
+./scripts/e2e.sh --capture --scenario captured-refusal --force-refusal --dry-run
+```
+
+The dry run prints `Force refusal: enabled` and shows `"force_refusal":true` in
+the `POST /__scenario` body.
 
 ### What happens
 

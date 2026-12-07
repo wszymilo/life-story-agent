@@ -45,6 +45,23 @@ curl -X POST http://localhost:4010/__scenario \
 `models` is optional and partial. Missing keys use the pinned defaults
 `gpt-4o-mini` (chat), `gpt-4o-mini-tts` (TTS), and `whisper-1` (transcription).
 
+`force_refusal` is an optional boolean (default `false`) used only in capture
+mode. When true, the grounding reviewer call (the `/v1/chat/completions` request
+carrying `response_format`) is recorded and answered locally with a valid
+`chat.completion` whose content is
+`{"is_grounded": false, "reason": "forced_refusal_for_fixture_capture"}`, without
+forwarding upstream. Every other call still forwards and records as today. This
+drives the app's real Generator-Reviewer retry loop to `narrative_ungrounded`,
+so a `captured-refusal` fixture can be recorded deterministically. Replay
+ignores `force_refusal` entirely, including its type; only capture mode
+validates it as a boolean.
+
+```bash
+curl -X POST http://localhost:4010/__scenario \
+  -H 'content-type: application/json' \
+  -d '{"id": "captured-refusal", "force_refusal": true}'
+```
+
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -61,7 +78,7 @@ Never commit an API key. Capture reads the key from the environment only.
 ## Endpoints
 
 - `GET /__health`
-- `POST /__scenario` (`{"id": "<scenario>", "models"?: {...}}`)
+- `POST /__scenario` (`{"id": "<scenario>", "models"?: {...}, "force_refusal"?: bool}`)
 - `POST /v1/audio/transcriptions` (multipart)
 - `POST /v1/chat/completions` (JSON, including structured outputs and `stream: true`)
 - `POST /v1/audio/speech` (JSON, streaming audio)

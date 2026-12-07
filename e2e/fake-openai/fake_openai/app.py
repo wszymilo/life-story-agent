@@ -55,7 +55,7 @@ def create_app(
                 status_code=400,
             )
         scenario_id = scenario_id.strip()
-        requested = payload.get("models") if isinstance(payload, dict) else None
+        requested = payload.get("models")
         if requested is not None and not isinstance(requested, dict):
             return JSONResponse(
                 {"error": "invalid_models", "message": "models must be an object"},
@@ -65,7 +65,14 @@ def create_app(
 
         if settings.mode == "replay":
             return _select_replay_scenario(app, settings, scenario_id, effective)
-        return _select_capture_scenario(app, settings, scenario_id, effective)
+
+        force_refusal = payload.get("force_refusal", False)
+        if not isinstance(force_refusal, bool):
+            return JSONResponse(
+                {"error": "invalid_force_refusal", "message": "force_refusal must be a boolean"},
+                status_code=400,
+            )
+        return _select_capture_scenario(app, settings, scenario_id, effective, force_refusal)
 
     async def handle(request: Request, endpoint: str) -> Response:
         incoming = await parse_incoming(request, endpoint)
@@ -115,10 +122,18 @@ def _select_replay_scenario(
 
 
 def _select_capture_scenario(
-    app: FastAPI, settings: Settings, scenario_id: str, models: dict[str, str]
+    app: FastAPI,
+    settings: Settings,
+    scenario_id: str,
+    models: dict[str, str],
+    force_refusal: bool,
 ) -> JSONResponse:
     app.state.capture = CaptureSession(
-        settings.fixtures_dir, scenario_id, models, settings.prompt_version
+        settings.fixtures_dir,
+        scenario_id,
+        models,
+        settings.prompt_version,
+        force_refusal=force_refusal,
     )
     return JSONResponse(
         {
@@ -126,6 +141,7 @@ def _select_capture_scenario(
             "mode": "capture",
             "models": models,
             "calls": 0,
+            "force_refusal": force_refusal,
         }
     )
 
