@@ -16,6 +16,7 @@ from fake_openai.streaming import iter_sse_chunks
 
 TRANSCRIPTIONS_ENDPOINT = "/v1/audio/transcriptions"
 CHAT_ENDPOINT = "/v1/chat/completions"
+GROUNDING_SCHEMA_NAME = "GroundingValidation"
 REFUSAL_REASON = "forced_refusal_for_fixture_capture"
 
 
@@ -77,11 +78,27 @@ def _record_forced_refusal(
 
 
 def _is_reviewer_request(incoming: ParsedRequest) -> bool:
-    """A grounding reviewer call is a chat completion carrying response_format."""
+    """A grounding reviewer call is the GroundingValidation structured call.
+
+    Match the schema name the OpenAI SDK derives from the Pydantic model, or
+    fall back to a schema that requires the is_grounded verdict field.
+    """
     if incoming["endpoint"] != CHAT_ENDPOINT:
         return False
     body = incoming.get("body")
-    return isinstance(body, dict) and "response_format" in body
+    if not isinstance(body, dict):
+        return False
+    response_format = body.get("response_format")
+    if not isinstance(response_format, dict):
+        return False
+    json_schema = response_format.get("json_schema")
+    if not isinstance(json_schema, dict):
+        return False
+    if json_schema.get("name") == GROUNDING_SCHEMA_NAME:
+        return True
+    schema = json_schema.get("schema")
+    required = schema.get("required") if isinstance(schema, dict) else None
+    return isinstance(required, list) and "is_grounded" in required
 
 
 def _forced_refusal_content(session: CaptureSession) -> bytes:

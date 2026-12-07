@@ -105,26 +105,31 @@ ungrounded verdict, so a `captured-refusal` fixture can be recorded without
 depending on the live model refusing. The flag is passed to `POST /__scenario`
 as `"force_refusal": true`. It is test infrastructure only; replay ignores it.
 
-The proxy detects the reviewer as the `/v1/chat/completions` call that carries
-`response_format`. With the flag on, that call is still recorded (request,
-response, and manifest entry) but is answered locally with a valid
-`chat.completion` (`finish_reason: "stop"`) whose content is
+The proxy detects the reviewer as the `/v1/chat/completions` call whose
+`response_format.json_schema.name` is `GroundingValidation`, falling back to a
+schema whose `required` fields include `is_grounded`. Other structured calls,
+such as `TranscriptAnalysis`, `FollowUpQuestion`, and the evaluation schemas, are
+left alone and still forward. With the flag on, the reviewer call is still
+recorded (request, response, and manifest entry) but is answered locally with a
+valid `chat.completion` (`finish_reason: "stop"`) whose content is
 `{"is_grounded": false, "reason": "forced_refusal_for_fixture_capture"}`.
-Every other call, generator, title, time-anchor, transcription, and TTS, still
-forwards to real OpenAI and records as today.
+Every other call, including the interview analysis and follow-up calls,
+generator, title, time-anchor, transcription, and TTS, still forwards to real
+OpenAI and records as today.
 
-The app still runs its real retry loop, so a `captured-refusal` capture records
-exactly six chat calls, in order:
+The app still runs its real retry loop, so the Narrative-generation phase of a
+`captured-refusal` capture records exactly six chat calls, in order:
 
 1. generator (no `response_format`)
-2. reviewer (`response_format`, forced ungrounded)
+2. reviewer (`GroundingValidation`, forced ungrounded)
 3. regenerator (no `response_format`)
 4. reviewer (forced ungrounded)
 5. regenerator (no `response_format`)
 6. reviewer (forced ungrounded)
 
 After the third ungrounded verdict `NarrativeUngroundedError` raises, so no title
-or time-anchor call follows.
+or time-anchor call follows. The earlier interview phase still records its own
+`TranscriptAnalysis` and `FollowUpQuestion` calls normally.
 
 ```bash
 export OPENAI_API_KEY=sk-...

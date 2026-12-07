@@ -47,14 +47,16 @@ curl -X POST http://localhost:4010/__scenario \
 
 `force_refusal` is an optional boolean (default `false`) used only in capture
 mode. When true, the grounding reviewer call (the `/v1/chat/completions` request
-carrying `response_format`) is recorded and answered locally with a valid
-`chat.completion` whose content is
+whose structured output schema is `GroundingValidation`) is recorded and
+answered locally with a valid `chat.completion` whose content is
 `{"is_grounded": false, "reason": "forced_refusal_for_fixture_capture"}`, without
-forwarding upstream. Every other call still forwards and records as today. This
-drives the app's real Generator-Reviewer retry loop to `narrative_ungrounded`,
-so a `captured-refusal` fixture can be recorded deterministically. Replay
-ignores `force_refusal` entirely, including its type; only capture mode
-validates it as a boolean.
+forwarding upstream. The proxy matches the schema name, falling back to a schema
+whose `required` fields include `is_grounded`. Other structured calls, such as
+`TranscriptAnalysis`, `FollowUpQuestion`, and the evaluation schemas, still
+forward and record as today. This drives the app's real Generator-Reviewer retry
+loop to `narrative_ungrounded`, so a `captured-refusal` fixture can be recorded
+deterministically. Replay ignores `force_refusal` entirely, including its type;
+only capture mode validates it as a boolean.
 
 ```bash
 curl -X POST http://localhost:4010/__scenario \
