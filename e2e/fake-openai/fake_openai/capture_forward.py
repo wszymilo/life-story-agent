@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import httpx
+import structlog
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from fake_openai.capture import CaptureSession
@@ -18,6 +19,8 @@ TRANSCRIPTIONS_ENDPOINT = "/v1/audio/transcriptions"
 CHAT_ENDPOINT = "/v1/chat/completions"
 GROUNDING_SCHEMA_NAME = "GroundingValidation"
 REFUSAL_REASON = "forced_refusal_for_fixture_capture"
+
+logger = structlog.get_logger()
 
 
 async def capture_response(
@@ -44,7 +47,17 @@ async def capture_response(
         )
 
     model = model_for(session.models, endpoint)
-    upstream = await _forward(client, settings, endpoint, incoming, model)
+    try:
+        upstream = await _forward(client, settings, endpoint, incoming, model)
+    except httpx.TimeoutException as exc:
+        logger.warning(
+            "upstream_timeout",
+            endpoint=endpoint,
+            request=request_path,
+            timeout_seconds=settings.upstream_timeout_seconds,
+            error=str(exc),
+        )
+        return _upstream_timeout(endpoint, request_path)
     return _record_and_build_response(
         session,
         index,
@@ -123,6 +136,19 @@ def _forced_refusal_content(session: CaptureSession) -> bytes:
 def _capture_error(code: str, message: str) -> JSONResponse:
     """Return a capture-mode error response for a missing precondition."""
     return JSONResponse({"error": code, "message": message}, status_code=500)
+
+
+def _upstream_timeout(endpoint: str, request_path: str) -> JSONResponse:
+    """Return a diagnosable 504 naming the endpoint and recorded request."""
+    return JSONResponse(
+        {
+            "error": "upstream_timeout",
+            "endpoint": endpoint,
+            "request": request_path,
+            "message": f"Upstream timed out forwarding {endpoint}; request at {request_path}",
+        },
+        status_code=504,
+    )
 
 
 def _record_and_build_response(

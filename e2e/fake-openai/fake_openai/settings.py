@@ -26,6 +26,7 @@ class Settings:
     upstream_base_url: str = "https://api.openai.com/v1"
     prompt_version: str = "dev"
     port: int = 4010
+    upstream_timeout_seconds: float = 120.0
     models: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_MODELS))
 
     @classmethod
@@ -37,6 +38,9 @@ class Settings:
             upstream_base_url=os.getenv("OPENAI_UPSTREAM_BASE_URL", "https://api.openai.com/v1"),
             prompt_version=os.getenv("FAKE_OPENAI_PROMPT_VERSION", "dev"),
             port=int(os.getenv("FAKE_OPENAI_PORT", "4010")),
+            upstream_timeout_seconds=float(
+                os.getenv("FAKE_OPENAI_UPSTREAM_TIMEOUT_SECONDS", "120")
+            ),
             models=dict(DEFAULT_MODELS),
         )
 

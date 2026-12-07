@@ -16,6 +16,20 @@ from fake_openai.scenarios import ReplaySession, ScenarioNotFoundError, load_fix
 from fake_openai.settings import Settings
 
 
+def build_upstream_client(
+    settings: Settings,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> httpx.AsyncClient:
+    """Build the capture-mode upstream client with an explicit, generous timeout.
+
+    httpx's default is 5s of read inactivity, far too short for non-streaming
+    chat completions that ask for up to 1000 tokens. The bound stays finite so
+    a stalled upstream still fails diagnosably instead of hanging forever.
+    """
+    timeout = httpx.Timeout(settings.upstream_timeout_seconds, connect=10.0)
+    return httpx.AsyncClient(timeout=timeout, transport=transport)
+
+
 def create_app(
     settings: Settings | None = None,
     http_client: httpx.AsyncClient | None = None,
@@ -81,7 +95,7 @@ def create_app(
 
         client = app.state.http_client
         if client is None:
-            client = httpx.AsyncClient()
+            client = build_upstream_client(settings)
             app.state.http_client = client
         return await capture_response(app.state.capture, incoming, settings, client)
 

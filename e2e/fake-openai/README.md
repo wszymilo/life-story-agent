@@ -74,6 +74,7 @@ curl -X POST http://localhost:4010/__scenario \
 | `OPENAI_API_KEY` | empty | Capture-mode upstream key, from the environment only |
 | `OPENAI_UPSTREAM_BASE_URL` | `https://api.openai.com/v1` | Capture-mode upstream |
 | `FAKE_OPENAI_PROMPT_VERSION` | `dev` | Value written to the capture manifest |
+| `FAKE_OPENAI_UPSTREAM_TIMEOUT_SECONDS` | `120` | Capture-mode read timeout; a timed-out forward returns a 504 naming the recorded request |
 
 Never commit an API key. Capture reads the key from the environment only.
 
