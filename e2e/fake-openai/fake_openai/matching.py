@@ -53,6 +53,11 @@ def endpoint_label(endpoint: str) -> str:
     return ENDPOINT_LABELS.get(endpoint, endpoint.strip("/").replace("/", "-"))
 
 
+def model_for(models: dict[str, str], endpoint: str) -> str:
+    """Return the effective model for an OpenAI endpoint."""
+    return models[ENDPOINT_MODEL_KEYS[endpoint]]
+
+
 def extension_for(content_type: str | None, default: str = "bin") -> str:
     """Map an HTTP content type to the fixture file extension."""
     base = (content_type or "").split(";")[0].strip().lower()

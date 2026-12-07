@@ -55,7 +55,7 @@ def create_app(
                 status_code=400,
             )
         scenario_id = scenario_id.strip()
-        requested = payload.get("models") if isinstance(payload, dict) else None
+        requested = payload.get("models")
         if requested is not None and not isinstance(requested, dict):
             return JSONResponse(
                 {"error": "invalid_models", "message": "models must be an object"},
@@ -66,7 +66,7 @@ def create_app(
         if settings.mode == "replay":
             return _select_replay_scenario(app, settings, scenario_id, effective)
 
-        force_refusal = payload.get("force_refusal", False) if isinstance(payload, dict) else False
+        force_refusal = payload.get("force_refusal", False)
         if not isinstance(force_refusal, bool):
             return JSONResponse(
                 {"error": "invalid_force_refusal", "message": "force_refusal must be a boolean"},

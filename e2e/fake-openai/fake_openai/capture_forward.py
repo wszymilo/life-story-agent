@@ -8,7 +8,7 @@ import httpx
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from fake_openai.capture import CaptureSession
-from fake_openai.matching import ENDPOINT_MODEL_KEYS
+from fake_openai.matching import model_for
 from fake_openai.records import ParsedRequest
 from fake_openai.request_records import request_record
 from fake_openai.settings import Settings
@@ -38,19 +38,11 @@ async def capture_response(
     transcription_index = _record_input_audio(session, endpoint, incoming)
 
     if session.force_refusal and _is_reviewer_request(incoming):
-        content = _forced_refusal_content(session)
-        return _record_and_build_response(
-            session,
-            index,
-            endpoint,
-            request_path,
-            transcription_index,
-            content,
-            "application/json",
-            200,
+        return _record_forced_refusal(
+            session, index, endpoint, request_path, transcription_index
         )
 
-    model = session.models[ENDPOINT_MODEL_KEYS[endpoint]]
+    model = model_for(session.models, endpoint)
     upstream = await _forward(client, settings, endpoint, incoming, model)
     return _record_and_build_response(
         session,
@@ -61,6 +53,26 @@ async def capture_response(
         upstream.content,
         upstream.headers.get("content-type", "application/octet-stream"),
         upstream.status_code,
+    )
+
+
+def _record_forced_refusal(
+    session: CaptureSession,
+    index: int,
+    endpoint: str,
+    request_path: str,
+    transcription_index: int | None,
+) -> Response:
+    """Record a locally forged ungrounded reviewer verdict instead of forwarding."""
+    return _record_and_build_response(
+        session,
+        index,
+        endpoint,
+        request_path,
+        transcription_index,
+        _forced_refusal_content(session),
+        "application/json",
+        200,
     )
 
 
@@ -79,7 +91,7 @@ def _forced_refusal_content(session: CaptureSession) -> bytes:
         "id": "chatcmpl-forced-refusal",
         "object": "chat.completion",
         "created": 0,
-        "model": session.models[ENDPOINT_MODEL_KEYS[CHAT_ENDPOINT]],
+        "model": model_for(session.models, CHAT_ENDPOINT),
         "choices": [
             {
                 "index": 0,
