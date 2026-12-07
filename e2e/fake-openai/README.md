@@ -53,7 +53,8 @@ carrying `response_format`) is recorded and answered locally with a valid
 forwarding upstream. Every other call still forwards and records as today. This
 drives the app's real Generator-Reviewer retry loop to `narrative_ungrounded`,
 so a `captured-refusal` fixture can be recorded deterministically. Replay
-ignores `force_refusal`.
+ignores `force_refusal` entirely, including its type; only capture mode
+validates it as a boolean.
 
 ```bash
 curl -X POST http://localhost:4010/__scenario \
