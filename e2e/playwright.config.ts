@@ -35,6 +35,19 @@ export default defineConfig({
         locale: 'pl-PL',
       },
     },
+    {
+      name: 'mobile-chrome',
+      dependencies: ['setup'],
+      testMatch: [
+        '**/captured-story.spec.ts',
+        '**/timeline-detail-delete.spec.ts',
+      ],
+      use: {
+        ...devices['Pixel 7'],
+        storageState: STORYTELLER_STATE,
+        locale: 'pl-PL',
+      },
+    },
     ...(captureMode
       ? [
           {
