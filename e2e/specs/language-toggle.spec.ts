@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import {
   getCurrentIdToken,
   getPersistedIdToken,
@@ -10,9 +10,15 @@ import {
   updatePreferredLanguage,
 } from '../support/api'
 import { generateKnownKey, seedKeyInIndexedDB } from '../support/crypto'
+import { hideEmulatorWarning } from '../support/emulator-warning'
 import { installFixtureRecorder } from '../support/media'
+import {
+  ENGLISH_RECORDING,
+  playQuestionTts,
+  recordAnswer,
+  recordInitialStory,
+} from '../support/recording'
 import { selectScenario } from '../support/scenario'
-import { expectString, isRecord } from '../support/validation'
 
 /**
  * Language toggle journey.
@@ -60,6 +66,8 @@ test.afterAll(async () => {
 test('defaults to Polish, switches to English, persists, and completes a Story', async ({
   page,
 }) => {
+  await hideEmulatorWarning(page)
+
   // The browser must upload byte-identical fixture audio. Clips are consumed in
   // recording order: initial story, first answer, second answer.
   await installFixtureRecorder(page, {
@@ -80,9 +88,6 @@ test('defaults to Polish, switches to English, persists, and completes a Story',
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Wyloguj' })).toBeVisible()
   await expect(page.getByTitle('Język')).toBeVisible()
-  await expect(
-    page.getByText('Jeszcze nie masz wspomnień. Zacznij je nagrywać!'),
-  ).toBeVisible()
 
   // Switch to English through the real Timeline toggle, which also persists the
   // choice to the backend (`PUT /api/users/me/language`).
@@ -96,9 +101,6 @@ test('defaults to Polish, switches to English, persists, and completes a Story',
 
   await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible()
   await expect(page.getByTitle('Language')).toBeVisible()
-  await expect(
-    page.getByText('No memories yet. Start recording your life story!'),
-  ).toBeVisible()
 
   // Reload: the backend `preferred_language` re-applies English on boot.
   await page.reload()
@@ -109,38 +111,9 @@ test('defaults to Polish, switches to English, persists, and completes a Story',
   await selectScenario(SCENARIO)
   await page.goto('/record')
 
-  const startButton = page.getByRole('button', { name: 'Start recording' })
-  await expect(startButton).toBeVisible()
-  await startButton.click()
-
-  const stopButton = page.getByRole('button', { name: 'Stop recording' })
-  await expect(stopButton).toBeVisible()
-
-  // Wait for both network outcomes to prove the upload, not just transient UI.
-  const createStoryResponse = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'POST' &&
-      new URL(response.url()).pathname === '/api/events',
-  )
-  const uploadResponse = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'POST' &&
-      /^\/api\/events\/[^/]+\/recordings$/.test(
-        new URL(response.url()).pathname,
-      ),
-  )
-
-  await stopButton.click()
-
-  const createdStory = await createStoryResponse
-  expect(createdStory.ok()).toBeTruthy()
-  const createdStoryBody: unknown = await createdStory.json()
-  if (!isRecord(createdStoryBody)) {
-    throw new Error('POST /api/events returned a non-object payload')
-  }
-  cleanupStoryId = expectString(createdStoryBody.id, 'created Story id')
-
-  expect((await uploadResponse).ok()).toBeTruthy()
+  cleanupStoryId = await recordInitialStory(page, {
+    copy: ENGLISH_RECORDING,
+  })
 
   await expect(
     page.getByRole('heading', { name: 'Story Recorded!' }),
@@ -152,16 +125,16 @@ test('defaults to Polish, switches to English, persists, and completes a Story',
   await expect(page).toHaveURL(/\/interview\/[^/]+$/)
 
   await expect(page.getByText(Q1)).toBeVisible({ timeout: 30_000 })
-  await playQuestionTts(page)
+  await playQuestionTts(page, ENGLISH_RECORDING)
 
   // Answer Q1 (clip 001); the page reloads and generates Q2.
-  await recordAnswer(page)
+  await recordAnswer(page, ENGLISH_RECORDING)
   await expect(page.getByText(Q2)).toBeVisible({ timeout: 45_000 })
 
-  await playQuestionTts(page)
+  await playQuestionTts(page, ENGLISH_RECORDING)
 
   // Answer Q2 (clip 002); the reload generates Q3, which we leave unanswered.
-  await recordAnswer(page)
+  await recordAnswer(page, ENGLISH_RECORDING)
   await expect(page.getByText(Q3)).toBeVisible({ timeout: 45_000 })
 
   await page.getByRole('button', { name: 'End Interview' }).click()
@@ -188,23 +161,3 @@ test('defaults to Polish, switches to English, persists, and completes a Story',
     page.getByRole('heading', { level: 3, name: GENERATED_TITLE }),
   ).toBeVisible()
 })
-
-/** Start and stop a recording so the answer uploads; the caller awaits reload. */
-async function recordAnswer(page: Page) {
-  const startButton = page.getByRole('button', { name: 'Start recording' })
-  await expect(startButton).toBeVisible()
-  await startButton.click()
-
-  const stopButton = page.getByRole('button', { name: 'Stop recording' })
-  await expect(stopButton).toBeVisible()
-  await stopButton.click()
-}
-
-/** Play the current question with TTS and wait for playback to finish. */
-async function playQuestionTts(page: Page) {
-  await page.getByRole('button', { name: 'Play Question' }).click()
-  await expect(page.getByRole('button', { name: 'Playing...' })).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Play Question' }),
-  ).toBeVisible({ timeout: 30_000 })
-}

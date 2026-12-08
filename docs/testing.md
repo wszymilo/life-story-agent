@@ -33,26 +33,31 @@ mints a second Storyteller through the Auth emulator and asserts that reading
 or listing the first Storyteller's Story returns 404. No test-only backend
 routes, auth bypasses, or live OpenAI calls are involved.
 
-## Manual capture still required
+## Fixtures are committed and replayed
 
-Some journeys need a human to record the OpenAI fixtures; the automated gate
-replays a checked-in capture instead of driving the capture itself. The
-following scenarios have no committed fixtures yet and must be captured with
-the workflow below before their journeys can run in replay:
+The core journeys replay committed fixtures offline; the automated gate needs no
+live OpenAI or Firebase access. The specs and their scenarios are:
 
-- `captured-grounded`
-- `captured-refusal`
-- `meta-story`
-- `english-toggle`
+- `captured-story` on `captured-grounded`
+- `language-toggle` on `english-toggle`
+- `meta-story-export` on `meta-story`
+- `refusal-own-words` on `captured-refusal`
 
-`captured-refusal` can be captured deterministically with `--force-refusal`
-(see "Forced refusal capture" below); the others depend on live model output.
+`captured-refusal` was captured deterministically with `--force-refusal` (see
+"Forced refusal capture" below); the others depend on live model output.
+
+Both the desktop `chromium` project and the `mobile-chrome` Pixel 7 project run
+the recording and Timeline journeys. The remaining journeys run on desktop only.
+
+Fixtures still need a human to record or recapture; the workflow below records
+OpenAI interactions into a scenario folder. The automated gate replays the
+committed capture instead of driving the capture itself.
 
 The security journey (#137) stubs the AI completion boundary with a synthetic,
-grounded response because the real captured-story journey is ticket #130 and
-those fixtures require manual capture. The rest of that journey stays real: the
-Summary screen encrypts client-side and calls the real narrative endpoint. The
-stub is a deliberate, documented limitation, not a hidden bypass.
+grounded response so it can assert encryption at rest without replaying a full
+captured Story. The rest of that journey stays real: the Summary screen encrypts
+client-side and calls the real narrative endpoint. The stub is a deliberate,
+documented limitation, not a hidden bypass.
 
 ## Capture workflow
 
