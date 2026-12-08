@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Response } from '@playwright/test'
 import { getCurrentIdToken, getStorytellerUid } from '../support/auth'
 import {
   deleteStory,
@@ -15,7 +15,7 @@ import {
   recordInitialStory,
 } from '../support/recording'
 import { selectScenario } from '../support/scenario'
-import { isRecord } from '../support/validation'
+import { expectString, isRecord } from '../support/validation'
 
 /**
  * Refusal and Own-Words journey, fully offline against the committed
@@ -180,7 +180,7 @@ async function signInAndSeedKey(page: Page): Promise<string> {
 
   await page.goto('/login')
   await seedKeyInIndexedDB(page, uid, key)
-  return await getCurrentIdToken(page)
+  return getCurrentIdToken(page)
 }
 
 /** Enter the interview, answer Q1/Q2 with TTS, and leave Q3 unanswered. */
@@ -241,10 +241,10 @@ async function expectUngroundedRefusal(response: Response): Promise<void> {
   expect(detail.code).toBe('narrative_ungrounded')
   expect(typeof detail.attempts).toBe('number')
   expect(typeof detail.retries).toBe('number')
-  expect(typeof detail.reason).toBe('string')
-  expect((detail.reason as string).length).toBeGreaterThan(0)
-  expect(typeof detail.suggested_title).toBe('string')
-  expect((detail.suggested_title as string).length).toBeGreaterThan(0)
+  expect(expectString(detail.reason, 'refusal reason').length).toBeGreaterThan(0)
+  expect(
+    expectString(detail.suggested_title, 'refusal suggested_title').length,
+  ).toBeGreaterThan(0)
   expect(
     detail.suggested_time_anchor === null ||
       typeof detail.suggested_time_anchor === 'string',
