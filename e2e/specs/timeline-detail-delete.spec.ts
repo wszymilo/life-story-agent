@@ -7,6 +7,7 @@ import {
   type SeededStory,
 } from '../support/api'
 import { generateKnownKey, seedKeyInIndexedDB } from '../support/crypto'
+import { hideEmulatorWarning } from '../support/emulator-warning'
 
 const EARLY_TITLE = 'Wczesne dzieciństwo w Krakowie'
 const EARLY_SUMMARY =
@@ -42,6 +43,7 @@ test('Timeline orders Stories by Time Anchor and deletes after confirmation', as
   await page.addInitScript(() => {
     window.localStorage.setItem('i18nextLng', 'pl')
   })
+  await hideEmulatorWarning(page)
 
   const uid = getStorytellerUid()
   const key = generateKnownKey()

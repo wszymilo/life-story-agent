@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { getCurrentIdToken, getStorytellerUid } from '../support/auth'
 import { deleteStory, E2ESeedError } from '../support/api'
 import { generateKnownKey, seedKeyInIndexedDB } from '../support/crypto'
+import { hideEmulatorWarning } from '../support/emulator-warning'
 import { installFixtureRecorder } from '../support/media'
 import { selectScenario } from '../support/scenario'
 import { expectString, isRecord } from '../support/validation'
@@ -49,6 +50,7 @@ test('records a Captured Story, answers follow-ups, and completes it', async ({
   await page.addInitScript(() => {
     window.localStorage.setItem('i18nextLng', 'pl')
   })
+  await hideEmulatorWarning(page)
 
   // The browser must upload byte-identical fixture audio. Clips are consumed in
   // recording order: initial story, first answer, second answer.
