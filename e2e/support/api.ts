@@ -298,3 +298,14 @@ export async function getStory(
 export async function deleteStory(token: string, id: string): Promise<void> {
   await apiRequest(token, `/api/events/${id}`, { method: 'DELETE' })
 }
+
+/** Update the Storyteller's `preferred_language` through the real endpoint. */
+export async function updatePreferredLanguage(
+  token: string,
+  language: string,
+): Promise<void> {
+  await apiRequest(token, '/api/users/me/language', {
+    method: 'PUT',
+    body: JSON.stringify({ preferred_language: language }),
+  })
+}
