@@ -131,9 +131,10 @@ export async function installFixtureRecorder(
         }
       }
 
-      ;(
-        window as unknown as { MediaRecorder: typeof FakeMediaRecorder }
-      ).MediaRecorder = FakeMediaRecorder
+      Object.defineProperty(window, 'MediaRecorder', {
+        configurable: true,
+        value: FakeMediaRecorder,
+      })
     },
     { clipUrls, indexKey },
   )

@@ -302,7 +302,7 @@ export async function deleteStory(token: string, id: string): Promise<void> {
 /** Update the Storyteller's `preferred_language` through the real endpoint. */
 export async function updatePreferredLanguage(
   token: string,
-  language: string,
+  language: 'pl' | 'en',
 ): Promise<void> {
   await apiRequest(token, '/api/users/me/language', {
     method: 'PUT',

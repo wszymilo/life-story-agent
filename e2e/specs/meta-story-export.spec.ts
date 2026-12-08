@@ -8,6 +8,7 @@ import {
   seedCompleteStoryWithTranscripts,
 } from '../support/api'
 import { generateKnownKey, seedKeyInIndexedDB } from '../support/crypto'
+import { hideEmulatorWarning } from '../support/emulator-warning'
 import {
   GDANSK_STORY,
   KRAKOW_STORY,
@@ -57,6 +58,7 @@ test('composes a Meta-story from two sources and exports a ZIP', async ({
   await page.addInitScript(() => {
     window.localStorage.setItem('i18nextLng', 'pl')
   })
+  await hideEmulatorWarning(page)
 
   // Select the scenario once, before any AI call; it resets the global cursor.
   await selectScenario(SCENARIO)
@@ -152,9 +154,23 @@ test('composes a Meta-story from two sources and exports a ZIP', async ({
   expect(markdown).toContain('W 1980 roku urodziła się córka')
   expect(markdown).not.toContain(FABRICATED_PHRASE)
 
-  // The Meta-story also lands on the Timeline.
+  // The Meta-story also lands on the Timeline, and opening it from there proves
+  // the same provenance the detail screen showed right after composition.
   await page.goto('/')
+  const metaHeading = page.getByRole('heading', {
+    level: 3,
+    name: META_TITLE,
+  })
+  await expect(metaHeading).toBeVisible()
+  await metaHeading.click()
+  await expect(page).toHaveURL(new RegExp(`/event/${metaStoryId}$`))
   await expect(
-    page.getByRole('heading', { level: 3, name: META_TITLE }),
+    page.getByRole('heading', { level: 2, name: 'Historie źródłowe' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: KRAKOW_STORY.title }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: GDANSK_STORY.title }),
   ).toBeVisible()
 })
