@@ -1,0 +1,48 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a fact-checker. Your task is to validate that a summary\nis accurately grounded in the source material.\n\nCheck for:\n- Hallucinations (facts not in source)\n- Distorted information\n- Missing key facts that should be included\n- Inaccurate time/place references\n\nRespond with a structured JSON object containing:\n- is_grounded: true/false\n- reason: brief explanation if not grounded, otherwise empty string\n\nLanguage: pl"
+      },
+      {
+        "role": "user",
+        "content": "Source:\nRecording 1:\nUrodziłem się w małym miasteczku na południu Polski, niedaleko gór. Mój ojciec pracował w fabryce papieru, a mama zajmowała się domem i ogrodem. Mieliśmy niewielki drewniany dom z dużym podwórkiem, gdzie bawiłem się latem z dziećmi sąsiadów. Pamiętam zapach chleba, który mama piekła w sobotę i dźwięk dzwonów z kościoła w niedzielny poranek. Do szkoły chodziłem pieszo kilka kilometrów, a zimą przez zaśnieżone pola. Nauczycielka była surowa, ale sprawiedliwa i to ona pierwsza zachęciła mnie do czytania książek. Te wczesne lata nauczyły mnie pracowitości i szacunku dla ludzi.\n\n\nQ: Jakie konkretne wspomnienie z czasów, gdy bawiłeś się z dziećmi sąsiadów w ogrodzie, najbardziej utkwiło Ci w pamięci i jakie emocje temu towarzyszyły?\nA: Najczęściej bawiliśmy się w chowanego na podwórku oraz w lesie.\n\n\nQ: Jakie szczegółowe wspomnienia z zabawy w chowanego na podwórku i w lesie z dzieciństwa najbardziej zapadły Ci w pamięć, a może pamiętasz jakieś konkretne sytuacje, które wówczas miały miejsce?\nA: Uwielbialiśmy bawić się w chowanego w okolicach budy naszego psa Franka.\n\n\nSummary to validate:\nUrodził się w małym miasteczku na południu Polski, w pobliżu gór, w rodzinie, gdzie ojciec pracował w fabryce papieru, a matka zajmowała się domem i ogrodem. Ich niewielki drewniany dom z dużym podwórkiem stał się miejscem beztroskich zabaw z dziećmi sąsiadów. Wspomnienia z tego okresu są pełne ciepłych emocji, takich jak zapach świeżo upieczonego chleba, który jego mama piekła w sobotnie poranki, oraz dźwięk kościelnych dzwonów w niedzielę. Codzienna droga do szkoły, którą pokonywał pieszo, a zimą przez zaśnieżone pola, była dla niego źródłem wielu przygód.\n\nWśród najpiękniejszych chwil z dzieciństwa szczególnie zapadła mu w pamięć zabawa w chowanego, zarówno na podwórku, jak i w pobliskim lesie. Te momenty były przepełnione radością i ekscytacją, a szczególnie pamiętał kryjówki w okolicach budy swojego psa Franka. Wspólne zabawy z przyjaciółmi nie tylko umacniały ich więzi, ale także uczyły go współpracy i szacunku dla innych.\n\nWczesne lata życia miały ogromny wpływ na jego rozwój osobisty. Surowa, ale sprawiedliwa nauczycielka w szkole zainspirowała go do odkrywania świata książek, co stało się fundamentem jego przyszłej edukacji. Te doświadczenia nauczyły go nie tylko pracowitości, ale także wartości relacji międzyludzkich, które odgrywały istotną rolę w jego życiu."
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 200,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "schema": {
+          "description": "Structured output from the grounding reviewer step.",
+          "properties": {
+            "is_grounded": {
+              "title": "Is Grounded",
+              "type": "boolean"
+            },
+            "reason": {
+              "default": "",
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "is_grounded",
+            "reason"
+          ],
+          "title": "GroundingValidation",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "name": "GroundingValidation",
+        "strict": true
+      }
+    },
+    "stream": false,
+    "temperature": 0.3
+  }
+}

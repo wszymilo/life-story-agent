@@ -1,0 +1,1 @@
+{"id": "chatcmpl-forced-refusal", "object": "chat.completion", "created": 0, "model": "gpt-4o-mini", "choices": [{"index": 0, "message": {"role": "assistant", "content": "{\"is_grounded\": false, \"reason\": \"forced_refusal_for_fixture_capture\"}"}, "finish_reason": "stop"}]}

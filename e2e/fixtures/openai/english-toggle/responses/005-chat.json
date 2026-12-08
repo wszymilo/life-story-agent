@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esn14Ugj56XdosowAzwon1HbTGc0O",
+  "object": "chat.completion",
+  "created": 1796726838,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"question_text\":\"Can you describe a specific moment from playing hide-and-seek in the forest that stands out in your memory, perhaps involving a particular spot you loved to hide or a funny incident with your friends?\",\"question_type\":\"detail\",\"context\":\"This question invites the person to share a vivid memory that includes sensory details, which can elicit deeper emotions and a richer understanding of their childhood experiences.\",\"target_area\":\"event\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 526,
+    "completion_tokens": 86,
+    "total_tokens": 612,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_e17cdfce12"
+}

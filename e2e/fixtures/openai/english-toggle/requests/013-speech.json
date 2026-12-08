@@ -1,0 +1,10 @@
+{
+  "endpoint": "/v1/audio/speech",
+  "content_type": "application/json",
+  "body": {
+    "input": "Born in a small town in southern Poland, nestled near the mountains, the narrator's childhood was steeped in simplicity and nature. Their father toiled in a paper factory, while their mother devoted her time to maintaining the home and tending to the garden. The family resided in a modest wooden house, surrounded by a large yard that became a playground for the narrator and the neighboring children. Saturdays were filled with the comforting aroma of freshly baked bread wafting through the air, while Sundays brought the melodic sound of church bells ringing, heralding the start of a new week. The journey to school was often a trek through snowy fields, a few kilometers long, where a strict yet fair teacher instilled in them a love for reading and a strong sense of discipline. Those formative years were a lesson in hard work and respect for others, shaping their character in profound ways.\n\nAmong the cherished memories of childhood, playing hide-and-seek with friends stands out vividly. The expansive yard and the nearby forest provided the perfect backdrop for their adventures. One particular day remains etched in the narrator's mind, filled with laughter and the thrill of the game. They would often choose to hide near the doghouse of their beloved dog, Franek, a spot that felt both safe and exhilarating. The joy of those summer days, filled with the carefree spirit of youth and the camaraderie of friends, created a tapestry of happiness that would linger long after those golden moments faded. Each game played, each joyful shout exchanged, contributed to the foundation of their early experiences, nurturing a lifelong appreciation for friendship and the beauty of simple pleasures.",
+    "model": "gpt-4o-mini-tts",
+    "voice": "nova",
+    "response_format": "mp3"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "endpoint": "/v1/audio/speech",
+  "content_type": "application/json",
+  "body": {
+    "input": "Jakie szczegółowe wspomnienia z zabawy w chowanego na podwórku i w lesie z dzieciństwa najbardziej zapadły Ci w pamięć, a może pamiętasz jakieś konkretne sytuacje, które wówczas miały miejsce?",
+    "model": "gpt-4o-mini-tts",
+    "voice": "nova",
+    "response_format": "mp3"
+  }
+}

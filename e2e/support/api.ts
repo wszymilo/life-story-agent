@@ -17,6 +17,10 @@ export const BACKEND_URL = (
   process.env.E2E_BACKEND_URL ?? 'http://localhost:8000'
 ).replace(/\/+$/, '')
 
+const E2E_DATABASE_URL =
+  process.env.E2E_DATABASE_URL ??
+  'postgresql://app:devpassword@localhost:5432/life_story_agent_e2e'
+
 export interface StoryRow {
   id: string
   user_id: string
@@ -43,6 +47,8 @@ export interface SeedCompleteStoryOptions {
   timeAnchor?: string
   timeAnchorDate?: string
   sourceEventIds?: string[]
+  /** Append a run-unique suffix to the Title. Defaults to true. */
+  uniqueTitle?: boolean
 }
 
 export interface SeedDraftStoryOptions {
@@ -176,8 +182,9 @@ export async function seedCompleteStory(
     timeAnchor,
     timeAnchorDate,
     sourceEventIds,
+    uniqueTitle = true,
   } = options
-  const plaintextTitle = uniqueStoryTitle(title)
+  const plaintextTitle = uniqueTitle ? uniqueStoryTitle(title) : title
   const encryptedTitle = await encryptWithKey(plaintextTitle, key)
   const encryptedSummary = await encryptWithKey(summary, key)
 
@@ -206,6 +213,53 @@ export async function seedCompleteStory(
     plaintextTitle,
     plaintextSummary: summary,
   }
+}
+
+export interface SeedCompleteStoryWithTranscriptsOptions
+  extends SeedCompleteStoryOptions {
+  transcripts: string[]
+}
+
+/**
+ * Seed a Complete Source Story with encrypted recording transcripts.
+ *
+ * Recording rows are inserted directly so seeding never calls Whisper. The
+ * transcripts are encrypted with the same known key the app uses, matching the
+ * shape the Timeline decrypts before meta-story generation.
+ */
+export async function seedCompleteStoryWithTranscripts(
+  options: SeedCompleteStoryWithTranscriptsOptions,
+): Promise<SeededStory> {
+  const { transcripts, ...storyOptions } = options
+  const story = await seedCompleteStory(storyOptions)
+
+  const { Client } = await import('pg')
+  const client = new Client({ connectionString: E2E_DATABASE_URL })
+  await client.connect()
+  try {
+    for (const [index, transcript] of transcripts.entries()) {
+      const encryptedTranscript = await encryptWithKey(
+        transcript,
+        storyOptions.key,
+      )
+      await client.query(
+        `INSERT INTO audio_recordings
+           (event_id, sequence_order, audio_url, transcript, recording_type)
+         VALUES ($1, $2, $3, $4, $5::recording_type)`,
+        [
+          story.id,
+          index + 1,
+          `seeded://${story.id}/${index + 1}.webm`,
+          encryptedTranscript,
+          index === 0 ? 'initial_story' : 'follow_up_response',
+        ],
+      )
+    }
+  } finally {
+    await client.end()
+  }
+
+  return story
 }
 
 /** Convenience wrapper for seeding a Story owned by a second Storyteller. */

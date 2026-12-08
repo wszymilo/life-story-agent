@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esm3ViwyKz8dw6KmrvKiR5uwA2l9V",
+  "object": "chat.completion",
+  "created": 1796723145,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Urodził się w małym miasteczku na południu Polski, w pobliżu gór, w rodzinie, gdzie ojciec pracował w fabryce papieru, a matka zajmowała się domem i ogrodem. Ich niewielki drewniany dom z dużym podwórkiem stał się miejscem beztroskich zabaw z dziećmi sąsiadów. Wspomnienia z tego okresu są pełne ciepłych emocji, takich jak zapach świeżo upieczonego chleba, który jego mama piekła w sobotnie poranki, oraz dźwięk kościelnych dzwonów w niedzielę. Codzienna droga do szkoły, którą pokonywał pieszo, a zimą przez zaśnieżone pola, była dla niego źródłem wielu przygód.\n\nWśród najpiękniejszych chwil z dzieciństwa szczególnie zapadła mu w pamięć zabawa w chowanego, zarówno na podwórku, jak i w pobliskim lesie. Te momenty były przepełnione radością i ekscytacją, a szczególnie pamiętał kryjówki w okolicach budy swojego psa Franka. Wspólne zabawy z przyjaciółmi nie tylko umacniały ich więzi, ale także uczyły go współpracy i szacunku dla innych.\n\nWczesne lata życia miały ogromny wpływ na jego rozwój osobisty. Surowa, ale sprawiedliwa nauczycielka w szkole zainspirowała go do odkrywania świata książek, co stało się fundamentem jego przyszłej edukacji. Te doświadczenia nauczyły go nie tylko pracowitości, ale także wartości relacji międzyludzkich, które odgrywały istotną rolę w jego życiu.",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 961,
+    "completion_tokens": 418,
+    "total_tokens": 1379,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_eaae210c79"
+}

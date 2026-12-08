@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esn6zMGYra8ZINSDxOiy6bcpiyJjx",
+  "object": "chat.completion",
+  "created": 1796727205,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Urodzono się 12 kwietnia 1958 roku w Krakowie, w rodzinie nauczycielki i pracownika drukarni. Dzieciństwo spędzono w kamienicy przy ulicy Karmelickiej, gdzie zimą grano w karty przy piecu, a latem biegano po podwórku. Mama uczyła czytać przed rozpoczęciem nauki w szkole, a tata przynosił z drukarni stare gazety, z których wycinano obrazki. \n\nUczęszczano do szkoły podstawowej przy ulicy Karmelickiej, a ulubionym przedmiotem była historia, dzięki nauczycielowi, który opowiadał o Wawelu. Wiosną organizowano spacery na Planty, a niedzielami uczęszczano na msze do kościoła Mariackiego. Wspomnienia obejmują także smak obwarzanka kupowanego przy Kleparzu oraz dźwięk hejnału z wieży Mariackiej.\n\nW 1979 roku przeniesiono się do Gdańska, gdzie rozpoczęto pracę w stoczni jako mechanik. Pracowano przy remontach statków, a po zmianie wracano do domu we Wrzeszczu, gdzie czekała żona i dwoje dzieci. Weekendy spędzano na plaży w Brzeźnie lub spacerach po Starym Mieście. \n\nNajtrudniejsze były zimowe zmiany w hali stoczniowej, gdzie panował chłód i ciemność. Koledzy z brygady, szczególnie pan Zbigniew, wspierali w nauce zawodu. W 1980 roku urodziła się córka, a w 1983 roku syn. Gdańsk nauczył wytrwałości i pokazał, że ciężka praca ma sens, gdy ma się dla kogo wracać do domu.",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1561,
+    "completion_tokens": 427,
+    "total_tokens": 1988,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_89ea449874"
+}

@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-EsWPO4P4vrmsgTms4U0fWOfeXiJdu",
+  "object": "chat.completion",
+  "created": 1796662998,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"question_text\":\"Jak wyglądały twoje zabawy z dziećmi sąsiadów? Pamiętasz jakieś szczególne miejsca, w których się spotykaliście lub konkretne gry, które lubiliście?\",\"question_type\":\"places\",\"context\":\"To pytanie pozwoli zgłębić konkretne wspomnienia z dzieciństwa oraz miejsca, gdzie spędzał czas, co może wzbogacić opowieść o jego wczesnych latach.\",\"target_area\":\"place\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 545,
+    "completion_tokens": 107,
+    "total_tokens": 652,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_e17cdfce12"
+}

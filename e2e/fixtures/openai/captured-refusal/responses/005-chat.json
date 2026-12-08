@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esm2djgW9HyRFDjhKQGqymmEOdij4",
+  "object": "chat.completion",
+  "created": 1796723091,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"question_text\":\"Jakie szczegółowe wspomnienia z zabawy w chowanego na podwórku i w lesie z dzieciństwa najbardziej zapadły Ci w pamięć, a może pamiętasz jakieś konkretne sytuacje, które wówczas miały miejsce?\",\"question_type\":\"detail\",\"context\":\"To pytanie pomoże odkryć konkretne wspomnienia i sytuacje z zabaw w chowanego, które mogą ujawnić więcej o relacjach z rówieśnikami oraz radości z dzieciństwa.\",\"target_area\":\"detail\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 626,
+    "completion_tokens": 124,
+    "total_tokens": 750,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_caa65510a9"
+}

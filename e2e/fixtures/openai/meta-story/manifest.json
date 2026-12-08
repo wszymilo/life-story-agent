@@ -1,0 +1,76 @@
+{
+  "scenario": "meta-story",
+  "models": {
+    "chat": "gpt-4o-mini",
+    "tts": "gpt-4o-mini-tts",
+    "transcription": "whisper-1"
+  },
+  "prompt_version": "dev",
+  "captured_at": "2026-12-08T10:52:33Z",
+  "input": {},
+  "calls": [
+    {
+      "index": 0,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/000-chat.json",
+      "response": "responses/000-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 1,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/001-chat.json",
+      "response": "responses/001-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 2,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/002-chat.json",
+      "response": "responses/002-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 3,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/003-chat.json",
+      "response": "responses/003-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 4,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/004-chat.json",
+      "response": "responses/004-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 5,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/005-chat.json",
+      "response": "responses/005-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 6,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/006-chat.json",
+      "response": "responses/006-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    }
+  ]
+}

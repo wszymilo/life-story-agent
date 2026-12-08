@@ -1,0 +1,19 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a date extraction specialist. Your task is to find the\nprimary date mentioned in this life story that would serve as a timeline anchor.\n\nInstructions:\n- Extract the most significant date mentioned (year required, month/day optional)\n- Look for: birth dates, wedding dates, life milestones, specific years mentioned\n- For stories about childhood, extract the birth year or year the person was young\n- For recent stories, extract the specific year the event occurred\n- Return ONLY the date in ISO format (YYYY-MM-DD), nothing else\n- If no specific date can be determined, return ONLY \"NONE\"\n\nExamples:\n- \"I was born in 1945\" → 1945-01-01\n- \"My wedding was in June 1972\" → 1972-06-01\n- \"In 1950s we lived in Warsaw\" → 1950-01-01\n- \"I started working in 1985\" → 1985-01-01\n\nLanguage: en"
+      },
+      {
+        "role": "user",
+        "content": "Extract the primary date from this story:\n\nRecording 1:\nI was born in a small town in southern Poland, near the mountains. My father worked in a paper factory and my mother took care of the home and the garden. We had a small wooden house with a large yard, where in the summer I played with the neighbor's children. I remember the smell of the bread my mother baked on Saturdays and the sound of the church bells on Sunday mornings. I walked several kilometers to school through snowy fields in winter. The teacher was strict but fair, and she was fierce to encourage me to read books. Those early years taught me hard work and respect for people.\n\n\nQ: What was your favorite outdoor game to play with the neighbor's children in that large yard, and can you describe one specific summer day when it felt especially joyful?\nA: We played hide-and-seek in the yard and in the forest.\n\n\nQ: Can you describe a specific moment from playing hide-and-seek in the forest that stands out in your memory, perhaps involving a particular spot you loved to hide or a funny incident with your friends?\nA: In the yard we loved to play near the doghouse of our dog Franek.\n"
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 50,
+    "temperature": 0.3
+  }
+}

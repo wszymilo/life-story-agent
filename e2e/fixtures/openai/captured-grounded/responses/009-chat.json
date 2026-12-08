@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-EsWTdQYbzm6r8kIlkq5ANWQDK5QxQ",
+  "object": "chat.completion",
+  "created": 1796663261,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Urodził się w małym miasteczku na południu Polski, w otoczeniu malowniczych gór, gdzie jego dzieciństwo było pełne prostych, ale niezapomnianych chwil. Jego ojciec pracował w fabryce papieru, a matka dbała o dom i ogród, co tworzyło atmosferę ciepła i bezpieczeństwa. W ich niewielkim drewnianym domu z dużym podwórkiem, latem spędzał czas z dziećmi sąsiadów, a wspólne zabawy w chowanego na podwórku i w lesie były źródłem radości. Szczególnie upodobał sobie okolice budy swojego psa Franka, gdzie wspólnie przeżywali różne przygody.\n\nW sobotnie poranki zapach świeżo pieczonego chleba unoszący się z kuchni matki oraz dźwięk dzwonów kościelnych w niedzielę tworzyły niezatarte wspomnienia z jego młodzieńczych lat. Każdego dnia, wyruszając pieszo do szkoły, pokonywał kilka kilometrów przez zaśnieżone pola zimą, co uczyniło go odpornym na trudności. Jego nauczycielka, surowa, ale sprawiedliwa, dostrzegła w nim potencjał, zachęcając go do odkrywania świata literatury. Wczesne lata, pełne zabaw, pracy i nauki, ukształtowały jego charakter, nauczając go wartości ciężkiej pracy i szacunku dla ludzi.",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 476,
+    "completion_tokens": 365,
+    "total_tokens": 841,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_9400314673"
+}

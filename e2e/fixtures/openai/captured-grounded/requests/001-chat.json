@@ -1,0 +1,91 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are an expert at analyzing personal stories and life histories.\nYour task is to extract structured information from the given transcript.\n\nAnalyze the transcript and extract:\n1. TIME: Any time references (years, months, seasons, ages like \"when I was 10\")\n2. PLACE: Any locations mentioned (cities, countries, specific places)\n3. PEOPLE: Any people mentioned (names, relationships like \"my mother\", \"my teacher\")\n4. KEY EVENTS: Important events or stories told\n5. THEMES: Main themes or topics\n6. SUMMARY: A brief summary of what the transcript is about\n\nBe thorough but concise. If something is not mentioned, leave it as null/empty.\nThe transcript is in Polish - extract information accordingly."
+      },
+      {
+        "role": "user",
+        "content": "Urodziłem się w małym miasteczku na południe Polski niedaleko gór. Mój ojciec pracował w fabryce papieru, a mama zajmowała się domem i ogrodem. Mieliśmy niewielki drewniany dom z dużym podwórkiem, gdzie latem bawiłem się z dziećmi sąsiadów. Pamiętam zapach chleba, który mama piekła w sobotę i dźwięk dzwonów z kościoła w niedzielny poranek. Do szkoły chodziłem pieszo kilka kilometrów w zimą przez zaśnieżone pola. Nauczycielka była surowa, ale sprawiedliwa i to ona pierwsza zachęciła mnie do czytania książek. Te wczesne lata nauczyły mnie pracowitości i szacunku dla ludzi.\n"
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "schema": {
+          "description": "Structured output for transcript analysis.",
+          "properties": {
+            "extracted_time": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Extracted Time"
+            },
+            "extracted_place": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Extracted Place"
+            },
+            "people": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "People",
+              "type": "array"
+            },
+            "key_events": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Key Events",
+              "type": "array"
+            },
+            "themes": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Themes",
+              "type": "array"
+            },
+            "summary": {
+              "title": "Summary",
+              "type": "string"
+            }
+          },
+          "required": [
+            "extracted_time",
+            "extracted_place",
+            "people",
+            "key_events",
+            "themes",
+            "summary"
+          ],
+          "title": "TranscriptAnalysis",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "name": "TranscriptAnalysis",
+        "strict": true
+      }
+    },
+    "stream": false
+  }
+}

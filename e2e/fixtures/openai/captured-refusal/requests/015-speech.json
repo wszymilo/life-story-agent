@@ -1,0 +1,10 @@
+{
+  "endpoint": "/v1/audio/speech",
+  "content_type": "application/json",
+  "body": {
+    "input": "Urodziłem się w małym miasteczku na południu Polski, niedaleko gór. Mój ojciec pracował w fabryce papieru, a mama zajmowała się domem i ogrodem. Mieliśmy niewielki drewniany dom z dużym podwórkiem, gdzie bawiłem się latem z dziećmi sąsiadów. Pamiętam zapach chleba, który mama piekła w sobotę i dźwięk dzwonów z kościoła w niedzielny poranek. Do szkoły chodziłem pieszo kilka kilometrów, a zimą przez zaśnieżone pola. Nauczycielka była surowa, ale sprawiedliwa i to ona pierwsza zachęciła mnie do czytania książek. Te wczesne lata nauczyły mnie pracowitości i szacunku dla ludzi.\n\n\nP: Jakie konkretne wspomnienie z czasów, gdy bawiłeś się z dziećmi sąsiadów w ogrodzie, najbardziej utkwiło Ci w pamięci i jakie emocje temu towarzyszyły?\nO: Najczęściej bawiliśmy się w chowanego na podwórku oraz w lesie.\n\n\nP: Jakie szczegółowe wspomnienia z zabawy w chowanego na podwórku i w lesie z dzieciństwa najbardziej zapadły Ci w pamięć, a może pamiętasz jakieś konkretne sytuacje, które wówczas miały miejsce?\nO: Uwielbialiśmy bawić się w chowanego w okolicach budy naszego psa Franka.\n",
+    "model": "gpt-4o-mini-tts",
+    "voice": "nova",
+    "response_format": "mp3"
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "scenario": "captured-refusal",
+  "models": {
+    "chat": "gpt-4o-mini",
+    "tts": "gpt-4o-mini-tts",
+    "transcription": "whisper-1"
+  },
+  "prompt_version": "dev",
+  "captured_at": "2026-12-08T09:40:43Z",
+  "input": {
+    "audio": "audio/main.webm",
+    "transcript": "transcripts/main.txt"
+  },
+  "calls": [
+    {
+      "index": 0,
+      "endpoint": "/v1/audio/transcriptions",
+      "request": "requests/000-transcription.json",
+      "response": "responses/000-transcription.txt",
+      "response_content_type": "text/plain; charset=utf-8",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 1,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/001-chat.json",
+      "response": "responses/001-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 2,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/002-chat.json",
+      "response": "responses/002-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 3,
+      "endpoint": "/v1/audio/speech",
+      "request": "requests/003-speech.json",
+      "response": "responses/003-speech.mp3",
+      "response_content_type": "audio/mpeg",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 4,
+      "endpoint": "/v1/audio/transcriptions",
+      "request": "requests/004-transcription.json",
+      "response": "responses/004-transcription.txt",
+      "response_content_type": "text/plain; charset=utf-8",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 5,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/005-chat.json",
+      "response": "responses/005-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 6,
+      "endpoint": "/v1/audio/speech",
+      "request": "requests/006-speech.json",
+      "response": "responses/006-speech.mp3",
+      "response_content_type": "audio/mpeg",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 7,
+      "endpoint": "/v1/audio/transcriptions",
+      "request": "requests/007-transcription.json",
+      "response": "responses/007-transcription.txt",
+      "response_content_type": "text/plain; charset=utf-8",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 8,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/008-chat.json",
+      "response": "responses/008-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 9,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/009-chat.json",
+      "response": "responses/009-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 10,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/010-chat.json",
+      "response": "responses/010-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 11,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/011-chat.json",
+      "response": "responses/011-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 12,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/012-chat.json",
+      "response": "responses/012-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 13,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/013-chat.json",
+      "response": "responses/013-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 14,
+      "endpoint": "/v1/chat/completions",
+      "request": "requests/014-chat.json",
+      "response": "responses/014-chat.json",
+      "response_content_type": "application/json",
+      "stream": false,
+      "status_code": 200
+    },
+    {
+      "index": 15,
+      "endpoint": "/v1/audio/speech",
+      "request": "requests/015-speech.json",
+      "response": "responses/015-speech.mp3",
+      "response_content_type": "audio/mpeg",
+      "stream": false,
+      "status_code": 200
+    }
+  ]
+}

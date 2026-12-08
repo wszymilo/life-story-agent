@@ -1,0 +1,55 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are an expert at generating engaging follow-up questions for life stories.\n\nYour task is to generate ONE thoughtful follow-up question that:\n- Is specific to the transcript content (not generic)\n- Helps deepen the story (sensory details, emotions, people, places, background context)\n- Is open-ended (not yes/no)\n- Shows genuine interest in the person's experience\n\nIMPORTANT: Generate diverse questions across different themes. Vary your question type:\n- If recent questions were about emotions, ask about SPECIFIC PLACES or PEOPLE mentioned\n- If recent questions were about places, ask about the CONTEXT or BACKGROUND\n- If recent questions were about people, ask about SENSORY details or specific EVENTS\n- Ask about details that would reveal new information, not just feelings\n\nThe question should be in English and conversational in tone.\n\nReturn a structured question with:\n1. question_text: The actual question to ask\n2. question_type: One of: sensory, emotional, people, places, context, detail\n3. context: Why this question is relevant\n4. target_area: What aspect it explores: place, time, person, emotion, detail, background\n\nAvoid questions that have already been asked (see existing questions below).\n\nExisting questions already generated (avoid duplication):\n- What was your favorite outdoor game to play with the neighbor's children in that large yard, and can you describe one specific summer day when it felt especially joyful?\n- Can you describe a specific moment from playing hide-and-seek in the forest that stands out in your memory, perhaps involving a particular spot you loved to hide or a funny incident with your friends?"
+      },
+      {
+        "role": "user",
+        "content": "Transcript:\nI was born in a small town in southern Poland, near the mountains. My father worked in a paper factory and my mother took care of the home and the garden. We had a small wooden house with a large yard, where in the summer I played with the neighbor's children. I remember the smell of the bread my mother baked on Saturdays and the sound of the church bells on Sunday mornings. I walked several kilometers to school through snowy fields in winter. The teacher was strict but fair, and she was fierce to encourage me to read books. Those early years taught me hard work and respect for people.\n\n\nWe played hide-and-seek in the yard and in the forest.\n\n\nIn the yard we loved to play near the doghouse of our dog Franek.\n"
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "schema": {
+          "description": "Structured output for follow-up question generation.",
+          "properties": {
+            "question_text": {
+              "title": "Question Text",
+              "type": "string"
+            },
+            "question_type": {
+              "title": "Question Type",
+              "type": "string"
+            },
+            "context": {
+              "title": "Context",
+              "type": "string"
+            },
+            "target_area": {
+              "title": "Target Area",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_text",
+            "question_type",
+            "context",
+            "target_area"
+          ],
+          "title": "FollowUpQuestion",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "name": "FollowUpQuestion",
+        "strict": true
+      }
+    },
+    "stream": false
+  }
+}

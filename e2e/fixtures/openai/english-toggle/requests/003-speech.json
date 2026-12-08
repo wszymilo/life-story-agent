@@ -1,0 +1,10 @@
+{
+  "endpoint": "/v1/audio/speech",
+  "content_type": "application/json",
+  "body": {
+    "input": "What was your favorite outdoor game to play with the neighbor's children in that large yard, and can you describe one specific summer day when it felt especially joyful?",
+    "model": "gpt-4o-mini-tts",
+    "voice": "nova",
+    "response_format": "mp3"
+  }
+}

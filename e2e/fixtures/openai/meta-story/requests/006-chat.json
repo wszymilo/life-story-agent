@@ -1,0 +1,19 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a title generator. Create a short, descriptive \ntitle (max 100 chars) for this life story in pl."
+      },
+      {
+        "role": "user",
+        "content": "Generate a title for this story:\n\nUrodził się 12 kwietnia 1958 roku w Krakowie, w rodzinie nauczycielki i pracownika drukarni. Dzieciństwo spędził w kamienicy przy ulicy Karmelickiej, gdzie zimą grał w karty przy piecu, a latem biegał po podwórku. Mama uczyła go czytać przed rozpoczęciem nauki w szkole, a tata przynosił z drukarni stare gazety, z których wycinali obrazki.\n\nUczęszczał do szkoły podstawowej przy ulicy Karmelickiej. Najbardziej lubił lekcje historii, które prowadził nauczyciel opowiadający o Wawelu. Wiosną z klasą chodzili na spacery do Plantów, a w niedzielę z rodzicami uczęszczali na mszę do kościoła Mariackiego. Wspomnienia z dzieciństwa obejmują smak obwarzanka kupowanego przy Kleparzu oraz dźwięk hejnału z wieży Mariackiej, który wyznaczał rytm poranków.\n\nW 1979 roku przeniósł się do Gdańska, gdzie rozpoczął pracę w stoczni jako mechanik. Pracował przy remontach statków, a po zmianie wracał do domu we Wrzeszczu, gdzie czekała na niego żona i dwoje dzieci. Weekendy spędzali na plaży w Brzeźnie lub spacerach po Starym Mieście. \n\nNajtrudniejsze były zimowe zmiany, gdy w hali stoczniowej panował chłód i ciemność. Koledzy z brygady, szczególnie pan Zbigniew, uczyli go zawodu i wspierali, gdy po raz pierwszy samodzielnie prowadził naprawę silnika. W 1980 roku urodziła się córka, a w 1983 roku syn. Gdańsk nauczył go wytrwałości i pokazał, że ciężka praca ma sens, gdy ma się dla kogo wracać do domu."
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 50,
+    "temperature": 0.5
+  }
+}

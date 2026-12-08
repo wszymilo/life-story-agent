@@ -1,0 +1,19 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a title generator. Create a short, meaningful title\nfor a life story summary. The title should:\n\n- Be 3-8 words\n- Be descriptive but not generic\n- Capture the essence of the story\n- Language: pl\n\nExamples:\n- \"Childhood in Communist Poland\"\n- \"My Journey to America\"\n- \"Life on the Family Farm\"\n- \"Growing Up During War\"\n\nReturn ONLY the title, nothing else."
+      },
+      {
+        "role": "user",
+        "content": "Generate a title for:\nUrodził się w małym miasteczku na południu Polski, w otoczeniu malowniczych gór, gdzie jego dzieciństwo było pełne prostych, ale niezapomnianych chwil. Jego ojciec pracował w fabryce papieru, a matka dbała o dom i ogród, co tworzyło atmosferę ciepła i bezpieczeństwa. W ich niewielkim drewnianym domu z dużym podwórkiem, latem spędzał czas z dziećmi sąsiadów, a wspólne zabawy w chowanego na podwórku i w lesie były źródłem radości. Szczególnie upodobał sobie okolice budy swojego psa Franka, gdzie wspólnie przeżywali różne przygody.\n\nW sobotnie poranki zapach świeżo pieczonego chleba unoszący się z kuchni matki oraz dźwięk dzwonów kościelnych w niedzielę tworzyły niezatarte wspomnienia z jego młodzieńczych lat. Każdego dnia, wyruszając pieszo do szkoły, pokonywał kilka kilometrów przez zaśnieżone pola zimą, co uczyniło go odpornym na trudności. Jego nauczycielka, surowa, ale sprawiedliwa, dostrzegła w nim potencjał, zachęcając go do odkrywania świata literatury. Wczesne lata, pełne zabaw, pracy i nauki, ukształtowały jego charakter, nauczając go wartości ciężkiej pracy i szacunku dla ludzi."
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 50,
+    "temperature": 0.7
+  }
+}

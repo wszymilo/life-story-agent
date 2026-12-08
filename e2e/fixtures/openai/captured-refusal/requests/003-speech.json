@@ -1,0 +1,10 @@
+{
+  "endpoint": "/v1/audio/speech",
+  "content_type": "application/json",
+  "body": {
+    "input": "Jakie konkretne wspomnienie z czasów, gdy bawiłeś się z dziećmi sąsiadów w ogrodzie, najbardziej utkwiło Ci w pamięci i jakie emocje temu towarzyszyły?",
+    "model": "gpt-4o-mini-tts",
+    "voice": "nova",
+    "response_format": "mp3"
+  }
+}

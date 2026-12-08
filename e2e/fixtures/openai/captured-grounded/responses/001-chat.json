@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-EsWPKH3M2QVfsSqWDilgxDo2Q73Ng",
+  "object": "chat.completion",
+  "created": 1796662994,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"extracted_time\":\"null\",\"extracted_place\":\"małe miasteczko na południe Polski\",\"people\":[\"mój ojciec\",\"mama\",\"nauczycielka\",\"dzieci sąsiadów\"],\"key_events\":[\"urodzenie w małym miasteczku\",\"praca ojca w fabryce papieru\",\"zajmowanie się domem i ogrodem przez mamę\",\"zabawa z dziećmi sąsiadów\",\"chodzenie do szkoły pieszo przez zaśnieżone pola\",\"pierwsze zachęcenie do czytania książek przez nauczycielkę\"],\"themes\":[\"dzieciństwo\",\"rodzina\",\"praca\",\"edukacja\",\"wartości\"],\"summary\":\"Narrator opisuje swoje dzieciństwo w małym miasteczku w Polsce, wspominając o rodzinie, pracy rodziców, swoich doświadczeniach w szkole oraz wczesnych lekcjach życiowych, które nauczyły go wartości i szacunku dla ludzi.\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 505,
+    "completion_tokens": 224,
+    "total_tokens": 729,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_7de3c68cb2"
+}

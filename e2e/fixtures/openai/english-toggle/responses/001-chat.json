@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esn0XtwSkYWjgBX81PAYWEkPOkcl2",
+  "object": "chat.completion",
+  "created": 1796726805,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"extracted_time\":null,\"extracted_place\":\"small town in southern Poland\",\"people\":[\"my father\",\"my mother\",\"the neighbor's children\",\"the teacher\"],\"key_events\":[\"birth in a small town\",\"father's work in a paper factory\",\"mother taking care of the home and garden\",\"playing with neighbor's children in summer\",\"baking bread on Saturdays\",\"schooling through snowy fields in winter\",\"strict but fair teacher encouraging reading\"],\"themes\":[\"childhood memories\",\"family\",\"hard work\",\"education\",\"community\"],\"summary\":\"The transcript recounts the early life of an individual born in a small town in southern Poland, highlighting family dynamics, childhood experiences, and important lessons learned during formative years.\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 431,
+    "completion_tokens": 143,
+    "total_tokens": 574,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_413e0ba54d"
+}

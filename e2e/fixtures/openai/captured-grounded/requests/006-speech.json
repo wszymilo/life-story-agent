@@ -1,0 +1,10 @@
+{
+  "endpoint": "/v1/audio/speech",
+  "content_type": "application/json",
+  "body": {
+    "input": "Jakie były Twoje ulubione miejsca na podwórku lub w lesie, gdzie bawiliście się z dziećmi sąsiadów? Czy pamiętasz jakieś konkretne przygody, które tam przeżyliście?",
+    "model": "gpt-4o-mini-tts",
+    "voice": "nova",
+    "response_format": "mp3"
+  }
+}
