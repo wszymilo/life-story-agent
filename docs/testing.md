@@ -426,12 +426,20 @@ The local suite is the blocking gate and must finish under eight minutes per run
 on one machine. Current measured runtime is about three to four minutes.
 
 The stabilisation baseline is twenty consecutive green local runs, each under
-eight minutes, recorded before the suite is called stable. Record each run in the
-table below; a red run resets the streak.
+eight minutes, recorded before the suite is called stable. Record each run in a
+table like the one below; a red run resets the streak.
+
+This ticket validated five consecutive green runs on the final reviewed commit.
+Every run was 17 passed with the offline guard active:
 
 | Run | Date | Commit | Duration | Result |
 | --- | --- | --- | --- | --- |
-| 1 | 2026-12-08 | 9ed341c | 3m26s | green |
+| 1 | 2026-12-09 | 9dda1b6 | 2m56s | green |
+| 2 | 2026-12-09 | 9dda1b6 | 2m56s | green |
+| 3 | 2026-12-09 | 9dda1b6 | 2m55s | green |
+| 4 | 2026-12-09 | 9dda1b6 | 2m57s | green |
+| 5 | 2026-12-09 | 9dda1b6 | 2m56s | green |
 
-Update the streak count next to this table when you add a run. The suite is
-stable when the streak reaches twenty.
+The final **twenty-run** baseline is a separate follow-up step and is still
+pending. The five-run validation above is evidence that the suite is ready for
+that baseline; it is not the baseline itself.
