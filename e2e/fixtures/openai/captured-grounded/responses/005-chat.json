@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-EsWRbtrd22h8zleRe0nfRmT76J3wB",
+  "object": "chat.completion",
+  "created": 1796663135,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"question_text\":\"Jakie były Twoje ulubione miejsca na podwórku lub w lesie, gdzie bawiliście się z dziećmi sąsiadów? Czy pamiętasz jakieś konkretne przygody, które tam przeżyliście?\",\"question_type\":\"places\",\"context\":\"To pytanie ma na celu zgłębienie wspomnień o zabawach z dzieciństwa i konkretnych lokalizacjach, które miały dla narratora znaczenie, co może przywołać różne emocje i obrazy związane z tymi doświadczeniami.\",\"target_area\":\"place\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 617,
+    "completion_tokens": 131,
+    "total_tokens": 748,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_e17cdfce12"
+}

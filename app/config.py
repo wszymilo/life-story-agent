@@ -10,6 +10,7 @@ class Settings:
     database_url: str = ""
     audio_storage_path: str = "/data/audio-recordings"
     openai_api_key: str = ""
+    openai_base_url: str = ""
     openai_model: str = "gpt-4o-mini"
     tts_model: str = "gpt-4o-mini-tts"
     environment: str = "development"
@@ -25,11 +26,13 @@ class Settings:
     eval_sample_rate: float = 0.1
     firebase_credentials: str = ""
     firebase_project_id: str = ""
+    firebase_auth_emulator_host: str = ""
 
     def __init__(self) -> None:
         self.database_url = os.getenv("DATABASE_URL", "")
         self.audio_storage_path = os.getenv("AUDIO_STORAGE_PATH", "/data/audio-recordings")
         self.openai_api_key = os.getenv("OPENAI_API_KEY", "")
+        self.openai_base_url = os.getenv("OPENAI_BASE_URL", "")
         self.openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         self.tts_model = os.getenv("TTS_MODEL", "gpt-4o-mini-tts")
         self.environment = os.getenv("ENVIRONMENT", "development")
@@ -46,6 +49,14 @@ class Settings:
         self.eval_sample_rate = float(os.getenv("EVAL_SAMPLE_RATE", "0.1"))
         self.firebase_credentials = os.getenv("FIREBASE_CREDENTIALS", "")
         self.firebase_project_id = os.getenv("FIREBASE_PROJECT_ID", "")
+        self.firebase_auth_emulator_host = os.getenv("FIREBASE_AUTH_EMULATOR_HOST", "")
+        if self.environment.lower() == "production":
+            if self.firebase_auth_emulator_host:
+                raise ValueError(
+                    "FIREBASE_AUTH_EMULATOR_HOST must not be set in production"
+                )
+            if self.openai_base_url:
+                raise ValueError("OPENAI_BASE_URL must not be set in production")
 
 
 @lru_cache

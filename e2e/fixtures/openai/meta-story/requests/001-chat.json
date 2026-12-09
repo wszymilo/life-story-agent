@@ -1,0 +1,48 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a fact-checker. Your task is to validate that a summary\nis accurately grounded in the source material.\n\nCheck for:\n- Hallucinations (facts not in source)\n- Distorted information\n- Missing key facts that should be included\n- Inaccurate time/place references\n\nRespond with a structured JSON object containing:\n- is_grounded: true/false\n- reason: brief explanation if not grounded, otherwise empty string\n\nLanguage: pl"
+      },
+      {
+        "role": "user",
+        "content": "Source:\n--- Story 1: Dzieciństwo w Krakowie (1958-04-12) ---\n\nSummary: Urodziłem się 12 kwietnia 1958 roku w Krakowie, w rodzinie nauczycielki i pracownika drukarni. Dzieciństwo spędziłem w kamienicy przy ulicy Karmelickiej, gdzie zimą graliśmy w karty przy piecu, a latem biegaliśmy po podwórku aż do zmroku. Mama uczyła mnie czytać, zanim poszedłem do szkoły, a tata przynosił z drukarni zapach farby drukarskiej i stare gazety, z których wycinaliśmy obrazki.\n\nDo szkoły podstawowej chodziłem przy ulicy Karmelickiej. Najbardziej lubiłem lekcje historii, bo nauczyciel opowiadał o Wawelu tak, jakby sam tam mieszkał. Wiosną chodziliśmy z klasą na Planty, a w niedzielę z rodzicami na mszę w kościele Mariackim. Pamiętam smak obwarzanka kupowanego przy Kleparzu i dźwięk hejnału z wieży Mariackiej, który wyznaczał rytm naszych poranków.\n\nTranscripts:\n\nMieszkaliśmy w kamienicy przy ulicy Karmelickiej w Krakowie. Ojciec pracował w drukarni, mama była nauczycielką. Zimą graliśmy w karty przy piecu, latem bawiliśmy się na podwórku.\n\nChodziłem do szkoły podstawowej przy ulicy Karmelickiej. Lubiłem historię i nauczyciela, który opowiadał o Wawelu. W niedziele chodziliśmy do kościoła Mariackiego, a wiosną na Planty.\n\n\n\n--- Story 2: Praca w Gdańsku (1979-09-01) ---\n\nSummary: W 1979 roku przeniosłem się do Gdańska, gdzie zacząłem pracę w stoczni jako mechanik. Pracowałem przy remontach statków, a po zmianie wracałem do domu we Wrzeszczu, gdzie czekała na mnie żona i dwoje dzieci. Weekendy spędzaliśmy na plaży w Brzeźnie albo na spacerach po Starym Mieście.\n\nNajtrudniejsze były zimowe zmiany, gdy w hali stoczniowej było zimno i ciemno. Koledzy z brygady, zwłaszcza pan Zbigniew, uczyli mnie zawodu i wspierali, gdy pierwszy raz samodzielnie prowadziłem naprawę silnika. W 1980 roku urodziła się córka, a w 1983 syn. Gdańsk nauczył mnie wytrwałości i tego, że ciężka praca ma sens, gdy ma się dla kogo wracać do domu.\n\nTranscripts:\n\nW 1979 roku zacząłem pracę w stoczni w Gdańsku jako mechanik. Pracowałem przy remontach statków. Mieszkałem z żoną i dziećmi we Wrzeszczu.\n\nKoledzy z brygady, szczególnie pan Zbigniew, uczyli mnie zawodu. Weekendy spędzaliśmy na plaży w Brzeźnie. W 1980 roku urodziła się córka, a w 1983 syn.\n\n\n\nSummary to validate:\nUrodziłem się 12 kwietnia 1958 roku w Krakowie, w rodzinie, która kształtowała moje spojrzenie na świat. Mama była nauczycielką, tatusiek pracował w drukarni. Nasze życie toczyło się w kamienicy przy ulicy Karmelickiej, gdzie zimą graliśmy w karty przy piecu, a latem biegaliśmy po podwórku aż do zmroku. Wspominam, jak mama uczyła mnie czytać jeszcze zanim poszedłem do szkoły. Jej głos był jak melodia, która wprowadzała mnie w świat liter i historii.\n\nDo szkoły podstawowej chodziłem przy ulicy Karmelickiej. Historia była moim ulubionym przedmiotem, ponieważ nauczyciel potrafił opowiadać o Wawelu tak, jakby sam tam mieszkał. Pamiętam wiosenne spacery do Plant, gdzie z klasą zbieraliśmy się, by cieszyć się świeżym powietrzem. Niedziele spędzaliśmy z rodzicami na mszy w kościele Mariackim, a smak obwarzanka kupowanego przy Kleparzu na zawsze pozostanie w mojej pamięci. Dźwięk hejnału z wieży Mariackiej wyznaczał rytm naszych poranków, a ja czułem się częścią czegoś większego.\n\nLata mijały, a w 1979 roku moje życie przybrało nowy kierunek, gdy przeniosłem się do Gdańska. Zaczynałem pracę w stoczni jako mechanik, co było dla mnie dużym wyzwaniem. Pracowałem przy remontach statków, a po zmianie wracałem do domu we Wrzeszczu, gdzie czekała na mnie żona i dwoje dzieci. Weekendy spędzaliśmy na plaży w Brzeźnie lub spacerując po Starym Mieście, podziwiając piękno tego miasta.\n\nNajtrudniejsze były zimowe zmiany, kiedy w hali stoczniowej panował chłód i ciemność. Jednak koledzy z brygady, w szczególności pan Zbigniew, stawali się moimi mentorami. Uczyli mnie zawodu i wspierali, kiedy pierwszy raz samodzielnie prowadziłem naprawę silnika. W 1980 roku na świat przyszła nasza córka, a w 1983 roku syn, co dało mi jeszcze większą motywację do pracy. Gdańsk nauczył mnie wytrwałości i pokazał, że ciężka praca ma sens, gdy ma się dla kogo wracać do domu.\n\nPatrząc wstecz, widzę, jak każda z tych chwil, zarówno w Krakowie, jak i w Gdańsku, ukształtowała mnie jako człowieka. Od wspólnych gier przy piecu po zimne noce w stoczni – to wszystko stworzyło moją historię, pełną emocji, wyzwań i radości, które są ze mną do dziś."
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 200,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "schema": {
+          "description": "Structured output from the grounding reviewer step.",
+          "properties": {
+            "is_grounded": {
+              "title": "Is Grounded",
+              "type": "boolean"
+            },
+            "reason": {
+              "default": "",
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "is_grounded",
+            "reason"
+          ],
+          "title": "GroundingValidation",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "name": "GroundingValidation",
+        "strict": true
+      }
+    },
+    "stream": false,
+    "temperature": 0.3
+  }
+}

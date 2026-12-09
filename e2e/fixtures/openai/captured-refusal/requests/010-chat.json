@@ -1,0 +1,48 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a fact-checker. Your task is to validate that a summary\nis accurately grounded in the source material.\n\nCheck for:\n- Hallucinations (facts not in source)\n- Distorted information\n- Missing key facts that should be included\n- Inaccurate time/place references\n\nRespond with a structured JSON object containing:\n- is_grounded: true/false\n- reason: brief explanation if not grounded, otherwise empty string\n\nLanguage: pl"
+      },
+      {
+        "role": "user",
+        "content": "Source:\nRecording 1:\nUrodziłem się w małym miasteczku na południu Polski, niedaleko gór. Mój ojciec pracował w fabryce papieru, a mama zajmowała się domem i ogrodem. Mieliśmy niewielki drewniany dom z dużym podwórkiem, gdzie bawiłem się latem z dziećmi sąsiadów. Pamiętam zapach chleba, który mama piekła w sobotę i dźwięk dzwonów z kościoła w niedzielny poranek. Do szkoły chodziłem pieszo kilka kilometrów, a zimą przez zaśnieżone pola. Nauczycielka była surowa, ale sprawiedliwa i to ona pierwsza zachęciła mnie do czytania książek. Te wczesne lata nauczyły mnie pracowitości i szacunku dla ludzi.\n\n\nQ: Jakie konkretne wspomnienie z czasów, gdy bawiłeś się z dziećmi sąsiadów w ogrodzie, najbardziej utkwiło Ci w pamięci i jakie emocje temu towarzyszyły?\nA: Najczęściej bawiliśmy się w chowanego na podwórku oraz w lesie.\n\n\nQ: Jakie szczegółowe wspomnienia z zabawy w chowanego na podwórku i w lesie z dzieciństwa najbardziej zapadły Ci w pamięć, a może pamiętasz jakieś konkretne sytuacje, które wówczas miały miejsce?\nA: Uwielbialiśmy bawić się w chowanego w okolicach budy naszego psa Franka.\n\n\nSummary to validate:\nUrodził się w małym miasteczku na południu Polski, w cieniu gór, gdzie życie toczyło się w spokojnym tempie. Jego ojciec pracował w fabryce papieru, a matka poświęcała się domowym obowiązkom oraz ogrodowi, co tworzyło ciepłą i kochającą atmosferę w ich niewielkim drewnianym domu. Duże podwórko było miejscem niekończących się zabaw z dziećmi sąsiadów, a zapach świeżo upieczonego chleba, jaki unosił się w sobotnie poranki, i dźwięk kościelnych dzwonów w niedzielę, na zawsze pozostaną w jego pamięci. Chłopiec często przemierzał kilka kilometrów, by dotrzeć do szkoły, a zimą, kiedy pola pokrywał śnieg, jego droga była pełna przygód i radości.\n\nWśród najpiękniejszych wspomnień z dzieciństwa, najbardziej utkwiła mu w pamięci zabawa w chowanego, zarówno na podwórku, jak i w pobliskim lesie. To były chwile pełne emocji, radości i beztroski, które odzwierciedlały czystą dziecięcą radość. Szczególnie pamiętał, jak często kryli się w okolicach budy swojego psa Franka, gdzie każdy zakamarek stawał się nowym, tajemniczym miejscem. Te wspólne chwile z przyjaciółmi nie tylko umacniały ich więzi, ale także uczyły go wartości pracy zespołowej i szacunku do innych.\n\nWspomnienia z wczesnych lat, mimo że proste, ukształtowały jego charakter. Surowa, ale sprawiedliwa nauczycielka w szkole otworzyła przed nim drzwi do świata książek, co stało się fundamentem jego dalszej edukacji. Te doświadczenia nauczyły go nie tylko pracowitości, ale także doceniania relacji międzyludzkich, które będą miały wpływ na całe jego życie."
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 200,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "schema": {
+          "description": "Structured output from the grounding reviewer step.",
+          "properties": {
+            "is_grounded": {
+              "title": "Is Grounded",
+              "type": "boolean"
+            },
+            "reason": {
+              "default": "",
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "is_grounded",
+            "reason"
+          ],
+          "title": "GroundingValidation",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "name": "GroundingValidation",
+        "strict": true
+      }
+    },
+    "stream": false,
+    "temperature": 0.3
+  }
+}

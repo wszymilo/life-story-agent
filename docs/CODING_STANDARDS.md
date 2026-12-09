@@ -100,6 +100,17 @@ Review check: new names match the glossary or the documented code mapping.
 Review check: the tests would fail if the behaviour regressed, and they do not depend on
 real external services.
 
+### Acceptance criteria
+
+- A ticket's acceptance criteria are its contract. Every criterion is met and proven by a
+  test or a documented manual check before the ticket is done.
+- Tick each criterion on the issue and cite the proving test or command in the review
+  record.
+- An unticked or unproven criterion is a defect, not a follow-up.
+
+Review check: every acceptance criterion maps to a passing test or a documented manual
+check, and the issue shows it ticked.
+
 ### Security and privacy
 
 - Never commit secrets, credentials, `.env` files, or generated data.

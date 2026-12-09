@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esm20l8PB61QhRZdkBZdZBUUhvxMT",
+  "object": "chat.completion",
+  "created": 1796723052,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"question_text\":\"Jakie konkretne wspomnienie z czasów, gdy bawiłeś się z dziećmi sąsiadów w ogrodzie, najbardziej utkwiło Ci w pamięci i jakie emocje temu towarzyszyły?\",\"question_type\":\"detail\",\"context\":\"To pytanie pozwoli zgłębić konkretne życie rodzinne i relacje sąsiedzkie oraz zrozumieć jakie sytuacje mogły wpłynąć na rozwój jego osobowości.\",\"target_area\":\"emotion\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 547,
+    "completion_tokens": 111,
+    "total_tokens": 658,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_caa65510a9"
+}

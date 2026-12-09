@@ -76,7 +76,7 @@ export function EventCard({ event, onClick, multiSelectMode, selected, onSelect,
             {event.title || t('common.untitledMemory')}
           </h3>
           {isDraft && (
-            <span className="text-base bg-yellow-100 text-yellow-800 px-4 py-2 rounded-full font-medium">
+            <span className="text-lg bg-yellow-100 text-yellow-800 px-4 py-2 rounded-full font-medium">
               {t('common.draft')}
             </span>
           )}
@@ -85,12 +85,12 @@ export function EventCard({ event, onClick, multiSelectMode, selected, onSelect,
       {(displayDate || event.place) && (
         <div className="flex flex-wrap gap-2 mb-2">
           {displayDate && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-sm font-medium">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-lg font-medium">
               {formatDate(displayDate)}
             </span>
           )}
           {event.place && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-green-50 text-green-700 text-sm font-medium">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-green-50 text-green-700 text-lg font-medium">
               {event.place}
             </span>
           )}
@@ -98,11 +98,11 @@ export function EventCard({ event, onClick, multiSelectMode, selected, onSelect,
       )}
 
       {summaryPreview && (
-        <p className="text-sm text-gray-700 line-clamp-2">{summaryPreview}</p>
+        <p className="text-lg text-gray-700 line-clamp-2">{summaryPreview}</p>
       )}
 
       {isDraft && (
-        <p className="text-sm text-blue-600 mt-2 font-medium">{t('common.continue')}</p>
+        <p className="text-lg text-blue-600 mt-2 font-medium">{t('common.continue')}</p>
       )}
       </div>
     </div>

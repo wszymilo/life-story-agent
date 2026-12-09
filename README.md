@@ -237,6 +237,35 @@ npm run test            # Watch mode
 
 Tests use Vitest + React Testing Library for components and hooks.
 
+### End-to-End (Playwright)
+
+The E2E suite runs the real frontend, FastAPI backend, Postgres, a fake OpenAI
+proxy, and the Firebase Auth emulator. It is offline in replay mode and needs no
+live OpenAI or Firebase project.
+
+Prerequisites: Docker, Node 20+, Python 3.12 with `uv`, and Chromium.
+
+```bash
+npm ci
+uv sync --project app
+uv sync --project e2e/fake-openai
+npx playwright install chromium
+
+npm run e2e         # reset the E2E database once, boot the stack, run the gating suite
+npm run e2e:ui      # Playwright UI mode
+npm run e2e:popup   # non-gating real Google popup test (needs network)
+./scripts/e2e.sh --stack-only   # leave the stack running for manual checks
+```
+
+The gating setup signs in offline with a synthetic Google credential, so
+`npm run e2e` needs no external host; the request guard enforces that. The real
+Google popup runs only under `npm run e2e:popup`.
+
+`scripts/e2e.sh` owns Postgres, the fake proxy (`:4010`), the Auth emulator
+(`:9099`), and uvicorn (`:8000`). Playwright starts Vite on `http://localhost:5173`.
+The E2E run sets `VITE_E2E_HTTP=1` so Vite stays on HTTP; normal `npm run dev`
+behaviour is unchanged. Stop any dev server on port 5173 before running E2E.
+
 ### Lint & Type Check
 
 ```bash

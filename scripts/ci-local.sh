@@ -2,8 +2,13 @@
 set -euo pipefail
 
 # Local CI Script
-# Replicates the checks from .github/workflows/ci.yml for local validation.
+# Replicates the backend, frontend, and E2E proxy checks from
+# .github/workflows/ci.yml for local validation.
 # Run this before pushing to catch issues early.
+#
+# Usage:
+#   ./scripts/ci-local.sh                 # fast pre-push checks
+#   ./scripts/ci-local.sh <ticket-number> # also verify the ticket's acceptance criteria
 
 # Colors
 RED='\033[0;31m'
@@ -12,9 +17,35 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ACCEPTANCE_TICKET="${1:-}"
+
 # Track failures
+AC_FAILED=0
 BACKEND_FAILED=0
 FRONTEND_FAILED=0
+PROXY_FAILED=0
+
+# ---------------------------------------------------------------------------
+# Acceptance criteria (optional)
+# ---------------------------------------------------------------------------
+echo -e "${BLUE}==================================${NC}"
+echo -e "${BLUE}  Acceptance Criteria${NC}"
+echo -e "${BLUE}==================================${NC}"
+echo ""
+
+if [ -n "$ACCEPTANCE_TICKET" ]; then
+    if "$SCRIPT_DIR/check-acceptance-criteria.sh" "$ACCEPTANCE_TICKET"; then
+        echo -e "${GREEN}  OK: acceptance criteria ticked${NC}"
+    else
+        echo -e "${RED}  FAIL: acceptance criteria incomplete${NC}"
+        AC_FAILED=1
+    fi
+else
+    echo -e "${YELLOW}  No ticket supplied; skipping (run: $0 <ticket-number>)${NC}"
+fi
+
+echo ""
 
 # ---------------------------------------------------------------------------
 # Backend
@@ -119,6 +150,43 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# E2E fake OpenAI proxy
+# ---------------------------------------------------------------------------
+echo ""
+echo -e "${BLUE}==================================${NC}"
+echo -e "${BLUE}  E2E Proxy CI Checks${NC}"
+echo -e "${BLUE}==================================${NC}"
+echo ""
+
+cd e2e/fake-openai
+
+echo -e "${YELLOW}[1/3] Syncing dependencies...${NC}"
+if uv sync > /dev/null 2>&1; then
+    echo -e "${GREEN}  ✓ Dependencies synced${NC}"
+else
+    echo -e "${RED}  ✗ Dependency sync failed${NC}"
+    PROXY_FAILED=1
+fi
+
+echo -e "${YELLOW}[2/3] Running ruff...${NC}"
+if uv run ruff check .; then
+    echo -e "${GREEN}  ✓ Lint passed${NC}"
+else
+    echo -e "${RED}  ✗ Lint failed${NC}"
+    PROXY_FAILED=1
+fi
+
+echo -e "${YELLOW}[3/3] Running pytest...${NC}"
+if uv run pytest -q; then
+    echo -e "${GREEN}  ✓ Tests passed${NC}"
+else
+    echo -e "${RED}  ✗ Tests failed${NC}"
+    PROXY_FAILED=1
+fi
+
+cd ../..
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 echo ""
@@ -126,6 +194,14 @@ echo -e "${BLUE}==================================${NC}"
 echo -e "${BLUE}  CI Summary${NC}"
 echo -e "${BLUE}==================================${NC}"
 echo ""
+
+if [ -n "$ACCEPTANCE_TICKET" ]; then
+    if [ $AC_FAILED -eq 0 ]; then
+        echo -e "${GREEN}Acceptance criteria: PASS${NC}"
+    else
+        echo -e "${RED}Acceptance criteria: FAIL${NC}"
+    fi
+fi
 
 if [ $BACKEND_FAILED -eq 0 ]; then
     echo -e "${GREEN}Backend: PASS ✅${NC}"
@@ -139,9 +215,16 @@ else
     echo -e "${RED}Frontend: FAIL ❌${NC}"
 fi
 
+if [ $PROXY_FAILED -eq 0 ]; then
+    echo -e "${GREEN}E2E proxy: PASS ✅${NC}"
+else
+    echo -e "${RED}E2E proxy: FAIL ❌${NC}"
+fi
+
 echo ""
 
-if [ $BACKEND_FAILED -eq 0 ] && [ $FRONTEND_FAILED -eq 0 ]; then
+if [ $AC_FAILED -eq 0 ] && [ $BACKEND_FAILED -eq 0 ] \
+    && [ $FRONTEND_FAILED -eq 0 ] && [ $PROXY_FAILED -eq 0 ]; then
     echo -e "${GREEN}All checks passed! Ready to push.${NC}"
     exit 0
 else

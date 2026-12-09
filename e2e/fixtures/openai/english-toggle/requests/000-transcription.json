@@ -1,0 +1,18 @@
+{
+  "endpoint": "/v1/audio/transcriptions",
+  "content_type": "multipart/form-data",
+  "fields": {
+    "model": "whisper-1",
+    "language": "en",
+    "response_format": "text"
+  },
+  "files": {
+    "file": [
+      {
+        "filename": "recording.webm",
+        "content_type": "video/webm",
+        "sha256": "c51e1c9092c8100802eb60990771bd422ad144f56f2c2a20d3a2fecc03231534"
+      }
+    ]
+  }
+}

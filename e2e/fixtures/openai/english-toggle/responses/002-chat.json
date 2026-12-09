@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esn0ZlKK4VAaAnNCntSPAZVhEQ6Ps",
+  "object": "chat.completion",
+  "created": 1796726807,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"question_text\":\"What was your favorite outdoor game to play with the neighbor's children in that large yard, and can you describe one specific summer day when it felt especially joyful?\",\"question_type\":\"detail\",\"context\":\"This question aims to delve deeper into your childhood experiences and to elicit sensory details about the games and the emotions tied to those memories, exploring the joy you felt in that small town.\",\"target_area\":\"person\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 471,
+    "completion_tokens": 86,
+    "total_tokens": 557,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_e17cdfce12"
+}

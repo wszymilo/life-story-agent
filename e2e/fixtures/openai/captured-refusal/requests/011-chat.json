@@ -1,0 +1,19 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are an expert biographer. The previous summary you generated\nwas rejected because it wasn't properly grounded in the source material.\n\nFeedback from reviewer:\nforced_refusal_for_fixture_capture\n\nRequirements:\n- Write in third person or formal first person\n- Include ONLY information from the source material\n- Fix any issues mentioned in the feedback\n- Language: pl\n- Length: 2-4 paragraphs"
+      },
+      {
+        "role": "user",
+        "content": "Source:\nRecording 1:\nUrodziłem się w małym miasteczku na południu Polski, niedaleko gór. Mój ojciec pracował w fabryce papieru, a mama zajmowała się domem i ogrodem. Mieliśmy niewielki drewniany dom z dużym podwórkiem, gdzie bawiłem się latem z dziećmi sąsiadów. Pamiętam zapach chleba, który mama piekła w sobotę i dźwięk dzwonów z kościoła w niedzielny poranek. Do szkoły chodziłem pieszo kilka kilometrów, a zimą przez zaśnieżone pola. Nauczycielka była surowa, ale sprawiedliwa i to ona pierwsza zachęciła mnie do czytania książek. Te wczesne lata nauczyły mnie pracowitości i szacunku dla ludzi.\n\n\nQ: Jakie konkretne wspomnienie z czasów, gdy bawiłeś się z dziećmi sąsiadów w ogrodzie, najbardziej utkwiło Ci w pamięci i jakie emocje temu towarzyszyły?\nA: Najczęściej bawiliśmy się w chowanego na podwórku oraz w lesie.\n\n\nQ: Jakie szczegółowe wspomnienia z zabawy w chowanego na podwórku i w lesie z dzieciństwa najbardziej zapadły Ci w pamięć, a może pamiętasz jakieś konkretne sytuacje, które wówczas miały miejsce?\nA: Uwielbialiśmy bawić się w chowanego w okolicach budy naszego psa Franka.\n\n\nPrevious summary:\nUrodził się w małym miasteczku na południu Polski, w cieniu gór, gdzie życie toczyło się w spokojnym tempie. Jego ojciec pracował w fabryce papieru, a matka poświęcała się domowym obowiązkom oraz ogrodowi, co tworzyło ciepłą i kochającą atmosferę w ich niewielkim drewnianym domu. Duże podwórko było miejscem niekończących się zabaw z dziećmi sąsiadów, a zapach świeżo upieczonego chleba, jaki unosił się w sobotnie poranki, i dźwięk kościelnych dzwonów w niedzielę, na zawsze pozostaną w jego pamięci. Chłopiec często przemierzał kilka kilometrów, by dotrzeć do szkoły, a zimą, kiedy pola pokrywał śnieg, jego droga była pełna przygód i radości.\n\nWśród najpiękniejszych wspomnień z dzieciństwa, najbardziej utkwiła mu w pamięci zabawa w chowanego, zarówno na podwórku, jak i w pobliskim lesie. To były chwile pełne emocji, radości i beztroski, które odzwierciedlały czystą dziecięcą radość. Szczególnie pamiętał, jak często kryli się w okolicach budy swojego psa Franka, gdzie każdy zakamarek stawał się nowym, tajemniczym miejscem. Te wspólne chwile z przyjaciółmi nie tylko umacniały ich więzi, ale także uczyły go wartości pracy zespołowej i szacunku do innych.\n\nWspomnienia z wczesnych lat, mimo że proste, ukształtowały jego charakter. Surowa, ale sprawiedliwa nauczycielka w szkole otworzyła przed nim drzwi do świata książek, co stało się fundamentem jego dalszej edukacji. Te doświadczenia nauczyły go nie tylko pracowitości, ale także doceniania relacji międzyludzkich, które będą miały wpływ na całe jego życie.\n\nCreate a corrected summary:"
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 1000,
+    "temperature": 0.7
+  }
+}

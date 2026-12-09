@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esm3O9S8DRDfjd8G6C7F1rrcL04cy",
+  "object": "chat.completion",
+  "created": 1796723138,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Urodził się w małym miasteczku na południu Polski, w cieniu gór, gdzie życie toczyło się w spokojnym tempie. Jego ojciec pracował w fabryce papieru, a matka poświęcała się domowym obowiązkom oraz ogrodowi, co tworzyło ciepłą i kochającą atmosferę w ich niewielkim drewnianym domu. Duże podwórko było miejscem niekończących się zabaw z dziećmi sąsiadów, a zapach świeżo upieczonego chleba, jaki unosił się w sobotnie poranki, i dźwięk kościelnych dzwonów w niedzielę, na zawsze pozostaną w jego pamięci. Chłopiec często przemierzał kilka kilometrów, by dotrzeć do szkoły, a zimą, kiedy pola pokrywał śnieg, jego droga była pełna przygód i radości.\n\nWśród najpiękniejszych wspomnień z dzieciństwa, najbardziej utkwiła mu w pamięci zabawa w chowanego, zarówno na podwórku, jak i w pobliskim lesie. To były chwile pełne emocji, radości i beztroski, które odzwierciedlały czystą dziecięcą radość. Szczególnie pamiętał, jak często kryli się w okolicach budy swojego psa Franka, gdzie każdy zakamarek stawał się nowym, tajemniczym miejscem. Te wspólne chwile z przyjaciółmi nie tylko umacniały ich więzi, ale także uczyły go wartości pracy zespołowej i szacunku do innych.\n\nWspomnienia z wczesnych lat, mimo że proste, ukształtowały jego charakter. Surowa, ale sprawiedliwa nauczycielka w szkole otworzyła przed nim drzwi do świata książek, co stało się fundamentem jego dalszej edukacji. Te doświadczenia nauczyły go nie tylko pracowitości, ale także doceniania relacji międzyludzkich, które będą miały wpływ na całe jego życie.",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 489,
+    "completion_tokens": 501,
+    "total_tokens": 990,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_9400314673"
+}

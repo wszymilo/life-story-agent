@@ -1,0 +1,19 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are an expert biographer. Your task is to create a flowing, coherent\nnarrative summary from the given life story content.\n\nRequirements:\n- Write in third person or formal first person (\"I recall...\", \"My life...\")\n- Include specific details from the source material\n- Create a connected narrative (not bullet points)\n- Include time and place references when mentioned\n- Capture emotions and feelings when expressed\n- Language: pl\n- Length: 2-4 paragraphs\n\nDo NOT add any information not present in the source material."
+      },
+      {
+        "role": "user",
+        "content": "Create a summary from this life story content:\n\nRecording 1:\nUrodziłem się w małym miasteczku na południe Polski niedaleko gór. Mój ojciec pracował w fabryce papieru, a mama zajmowała się domem i ogrodem. Mieliśmy niewielki drewniany dom z dużym podwórkiem, gdzie latem bawiłem się z dziećmi sąsiadów. Pamiętam zapach chleba, który mama piekła w sobotę i dźwięk dzwonów z kościoła w niedzielny poranek. Do szkoły chodziłem pieszo kilka kilometrów w zimą przez zaśnieżone pola. Nauczycielka była surowa, ale sprawiedliwa i to ona pierwsza zachęciła mnie do czytania książek. Te wczesne lata nauczyły mnie pracowitości i szacunku dla ludzi.\n\n\nQ: Jak wyglądały twoje zabawy z dziećmi sąsiadów? Pamiętasz jakieś szczególne miejsca, w których się spotykaliście lub konkretne gry, które lubiliście?\nA: Bawiliśmy się w chowanego na podwórzu oraz w lesie.\n\n\nQ: Jakie były Twoje ulubione miejsca na podwórku lub w lesie, gdzie bawiliście się z dziećmi sąsiadów? Czy pamiętasz jakieś konkretne przygody, które tam przeżyliście?\nA: Na podwórku uwielbialiśmy bawić się w okolicach budy naszego psa Franka.\n"
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 1000,
+    "temperature": 0.7
+  }
+}

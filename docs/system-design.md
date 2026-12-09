@@ -740,7 +740,55 @@ flowchart LR
 
 ---
 
-## 12. Planned Extensions
+## 12. Testing Strategy
+
+Four layers, each covering what the one below cannot:
+
+| Layer | Tool | Scope | Command |
+|-------|------|-------|---------|
+| Backend | pytest | Routes, services, repositories against fakes | `cd app && uv run pytest` |
+| Frontend | Vitest + React Testing Library | Components, hooks, screens | `npm run test:run` |
+| Fake OpenAI proxy | pytest | Replay sequencing, capture manifest | `uv run --project e2e/fake-openai pytest -q` |
+| End-to-end | Playwright | Real frontend, real FastAPI, Postgres, Auth emulator, fake proxy | `npm run e2e` |
+
+### End-to-end suite
+
+The E2E suite boots the real frontend (Vite on `:5173`), the real FastAPI backend
+(`:8000`), Postgres (`:5432`), a Firebase Auth emulator (`:9099`), and a
+capture-and-replay proxy in front of OpenAI (`:4010`). In replay mode it is
+deterministic and offline: no live Firebase or OpenAI access.
+
+```bash
+npm run e2e                    # boot the stack, reset the E2E DB, run the gating suite
+npm run e2e:ui                 # Playwright UI mode
+npm run e2e:popup              # non-gating real Google popup test (needs network)
+./scripts/e2e.sh --stack-only  # boot the stack without running Playwright
+npm run e2e:capture -- --scenario <id> [--chat-model <id>] [--tts-model <id>] [--transcription-model <id>]
+```
+
+`scripts/e2e.sh` owns Postgres, the fake proxy, the Auth emulator, and uvicorn;
+Playwright owns Vite. The suite is serial (`workers: 1`, `retries: 0`) with
+`chromium`, `mobile-chrome` (Pixel 7), operator-only `capture`, and non-gating
+`popup` projects. The gating setup signs in with a synthetic Google credential
+through the real Firebase SDK, so it needs no `apis.google.com`; `E2E_OFFLINE=1`
+makes the request guard abort any non-local browser request. `npm run e2e` never runs the
+popup project. Full operating details, including the capture workflow, live in
+`docs/testing.md`.
+
+### Test-only seams
+
+Three env-gated seams let the E2E stack run without production credentials. Each
+is inert when unset, and none adds a test-only API route or auth bypass.
+
+| Seam | Variable | Behaviour |
+|------|----------|-----------|
+| Frontend Firebase | `VITE_AUTH_EMULATOR_HOST` | Connect the Firebase JS SDK to the Auth emulator |
+| Backend OpenAI | `OPENAI_BASE_URL` | Point every `AsyncOpenAI` client at the fake proxy |
+| Backend Firebase Admin | `FIREBASE_AUTH_EMULATOR_HOST` | Verify tokens against the emulator; fail closed under `ENVIRONMENT=production` |
+
+---
+
+## 13. Planned Extensions
 
 | Extension | Description | Status |
 |-----------|-------------|--------|
@@ -755,7 +803,7 @@ flowchart LR
 
 ---
 
-## 13. API Contract Summary
+## 14. API Contract Summary
 
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
@@ -783,4 +831,4 @@ flowchart LR
 
 ---
 
-*Document version: 2.2 | Last updated: 2026-12-01*
+*Document version: 2.4 | Last updated: 2026-12-09*

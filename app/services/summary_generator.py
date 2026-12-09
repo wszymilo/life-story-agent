@@ -9,6 +9,7 @@ from api.schemas.summary import GroundingValidation, SummaryWithTitle
 from config import get_settings
 from openai import AsyncOpenAI
 from services.narrative_errors import NarrativeUngroundedError
+from services.openai_client import create_openai_client
 from utils.date_parser import YEAR_PATTERN, parse_date
 
 settings = get_settings()
@@ -98,7 +99,7 @@ async def generate_summary(
     if not transcripts and not questions_and_answers:
         raise ValueError("No content provided to generate summary")
 
-    client = AsyncOpenAI(api_key=settings.openai_api_key)
+    client = create_openai_client(api_key=settings.openai_api_key)
 
     transcript_count = len(transcripts) if transcripts else 0
     qa_count = len(questions_and_answers) if questions_and_answers else 0

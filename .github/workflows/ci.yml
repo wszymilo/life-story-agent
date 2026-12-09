@@ -60,6 +60,30 @@ jobs:
       - name: Build
         run: npm run build
 
+  e2e-proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Install dependencies
+        working-directory: e2e/fake-openai
+        run: uv sync
+
+      - name: Lint
+        working-directory: e2e/fake-openai
+        run: uv run ruff check .
+
+      - name: Tests
+        working-directory: e2e/fake-openai
+        run: uv run pytest -q
+
   deploy:
     needs: [backend, frontend]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'

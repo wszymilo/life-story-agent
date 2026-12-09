@@ -1,0 +1,48 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a fact-checker. Your task is to validate that a summary\nis accurately grounded in the source material.\n\nCheck for:\n- Hallucinations (facts not in source)\n- Distorted information\n- Missing key facts that should be included\n- Inaccurate time/place references\n\nRespond with a structured JSON object containing:\n- is_grounded: true/false\n- reason: brief explanation if not grounded, otherwise empty string\n\nLanguage: pl"
+      },
+      {
+        "role": "user",
+        "content": "Source:\nRecording 1:\nUrodziłem się w małym miasteczku na południe Polski niedaleko gór. Mój ojciec pracował w fabryce papieru, a mama zajmowała się domem i ogrodem. Mieliśmy niewielki drewniany dom z dużym podwórkiem, gdzie latem bawiłem się z dziećmi sąsiadów. Pamiętam zapach chleba, który mama piekła w sobotę i dźwięk dzwonów z kościoła w niedzielny poranek. Do szkoły chodziłem pieszo kilka kilometrów w zimą przez zaśnieżone pola. Nauczycielka była surowa, ale sprawiedliwa i to ona pierwsza zachęciła mnie do czytania książek. Te wczesne lata nauczyły mnie pracowitości i szacunku dla ludzi.\n\n\nQ: Jak wyglądały twoje zabawy z dziećmi sąsiadów? Pamiętasz jakieś szczególne miejsca, w których się spotykaliście lub konkretne gry, które lubiliście?\nA: Bawiliśmy się w chowanego na podwórzu oraz w lesie.\n\n\nQ: Jakie były Twoje ulubione miejsca na podwórku lub w lesie, gdzie bawiliście się z dziećmi sąsiadów? Czy pamiętasz jakieś konkretne przygody, które tam przeżyliście?\nA: Na podwórku uwielbialiśmy bawić się w okolicach budy naszego psa Franka.\n\n\nSummary to validate:\nUrodził się w małym miasteczku na południu Polski, w otoczeniu malowniczych gór, gdzie jego dzieciństwo było pełne prostych, ale niezapomnianych chwil. Jego ojciec pracował w fabryce papieru, a matka dbała o dom i ogród, co tworzyło atmosferę ciepła i bezpieczeństwa. W ich niewielkim drewnianym domu z dużym podwórkiem, latem spędzał czas z dziećmi sąsiadów, a wspólne zabawy w chowanego na podwórku i w lesie były źródłem radości. Szczególnie upodobał sobie okolice budy swojego psa Franka, gdzie wspólnie przeżywali różne przygody.\n\nW sobotnie poranki zapach świeżo pieczonego chleba unoszący się z kuchni matki oraz dźwięk dzwonów kościelnych w niedzielę tworzyły niezatarte wspomnienia z jego młodzieńczych lat. Każdego dnia, wyruszając pieszo do szkoły, pokonywał kilka kilometrów przez zaśnieżone pola zimą, co uczyniło go odpornym na trudności. Jego nauczycielka, surowa, ale sprawiedliwa, dostrzegła w nim potencjał, zachęcając go do odkrywania świata literatury. Wczesne lata, pełne zabaw, pracy i nauki, ukształtowały jego charakter, nauczając go wartości ciężkiej pracy i szacunku dla ludzi."
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 200,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "schema": {
+          "description": "Structured output from the grounding reviewer step.",
+          "properties": {
+            "is_grounded": {
+              "title": "Is Grounded",
+              "type": "boolean"
+            },
+            "reason": {
+              "default": "",
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "is_grounded",
+            "reason"
+          ],
+          "title": "GroundingValidation",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "name": "GroundingValidation",
+        "strict": true
+      }
+    },
+    "stream": false,
+    "temperature": 0.3
+  }
+}

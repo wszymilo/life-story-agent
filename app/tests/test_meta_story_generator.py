@@ -43,7 +43,7 @@ class TestMetaStoryProse:
     async def test_prose_contains_no_sources_block(self, monkeypatch):
         client = FakeMetaClient("A seamless life narrative.")
         monkeypatch.setattr(
-            meta_story_generator, "AsyncOpenAI", lambda api_key: client
+            meta_story_generator, "create_openai_client", lambda api_key: client
         )
 
         result = await meta_story_generator.generate_meta_story(
@@ -235,7 +235,7 @@ def _classify(system_prompt: str) -> str:
 
 
 def _install(monkeypatch, client: FakeReviewClient) -> None:
-    monkeypatch.setattr(meta_story_generator, "AsyncOpenAI", lambda api_key: client)
+    monkeypatch.setattr(meta_story_generator, "create_openai_client", lambda api_key: client)
 
 
 def _sources() -> list[dict]:

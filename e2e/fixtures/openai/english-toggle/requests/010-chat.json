@@ -1,0 +1,48 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a fact-checker. Your task is to validate that a summary\nis accurately grounded in the source material.\n\nCheck for:\n- Hallucinations (facts not in source)\n- Distorted information\n- Missing key facts that should be included\n- Inaccurate time/place references\n\nRespond with a structured JSON object containing:\n- is_grounded: true/false\n- reason: brief explanation if not grounded, otherwise empty string\n\nLanguage: en"
+      },
+      {
+        "role": "user",
+        "content": "Source:\nRecording 1:\nI was born in a small town in southern Poland, near the mountains. My father worked in a paper factory and my mother took care of the home and the garden. We had a small wooden house with a large yard, where in the summer I played with the neighbor's children. I remember the smell of the bread my mother baked on Saturdays and the sound of the church bells on Sunday mornings. I walked several kilometers to school through snowy fields in winter. The teacher was strict but fair, and she was fierce to encourage me to read books. Those early years taught me hard work and respect for people.\n\n\nQ: What was your favorite outdoor game to play with the neighbor's children in that large yard, and can you describe one specific summer day when it felt especially joyful?\nA: We played hide-and-seek in the yard and in the forest.\n\n\nQ: Can you describe a specific moment from playing hide-and-seek in the forest that stands out in your memory, perhaps involving a particular spot you loved to hide or a funny incident with your friends?\nA: In the yard we loved to play near the doghouse of our dog Franek.\n\n\nSummary to validate:\nBorn in a small town in southern Poland, nestled near the mountains, the narrator's childhood was steeped in simplicity and nature. Their father toiled in a paper factory, while their mother devoted her time to maintaining the home and tending to the garden. The family resided in a modest wooden house, surrounded by a large yard that became a playground for the narrator and the neighboring children. Saturdays were filled with the comforting aroma of freshly baked bread wafting through the air, while Sundays brought the melodic sound of church bells ringing, heralding the start of a new week. The journey to school was often a trek through snowy fields, a few kilometers long, where a strict yet fair teacher instilled in them a love for reading and a strong sense of discipline. Those formative years were a lesson in hard work and respect for others, shaping their character in profound ways.\n\nAmong the cherished memories of childhood, playing hide-and-seek with friends stands out vividly. The expansive yard and the nearby forest provided the perfect backdrop for their adventures. One particular day remains etched in the narrator's mind, filled with laughter and the thrill of the game. They would often choose to hide near the doghouse of their beloved dog, Franek, a spot that felt both safe and exhilarating. The joy of those summer days, filled with the carefree spirit of youth and the camaraderie of friends, created a tapestry of happiness that would linger long after those golden moments faded. Each game played, each joyful shout exchanged, contributed to the foundation of their early experiences, nurturing a lifelong appreciation for friendship and the beauty of simple pleasures."
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "max_tokens": 200,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "schema": {
+          "description": "Structured output from the grounding reviewer step.",
+          "properties": {
+            "is_grounded": {
+              "title": "Is Grounded",
+              "type": "boolean"
+            },
+            "reason": {
+              "default": "",
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "is_grounded",
+            "reason"
+          ],
+          "title": "GroundingValidation",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "name": "GroundingValidation",
+        "strict": true
+      }
+    },
+    "stream": false,
+    "temperature": 0.3
+  }
+}

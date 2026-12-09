@@ -1,0 +1,55 @@
+{
+  "endpoint": "/v1/chat/completions",
+  "content_type": "application/json",
+  "body": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are an expert at generating engaging follow-up questions for life stories.\n\nYour task is to generate ONE thoughtful follow-up question that:\n- Is specific to the transcript content (not generic)\n- Helps deepen the story (sensory details, emotions, people, places, background context)\n- Is open-ended (not yes/no)\n- Shows genuine interest in the person's experience\n\nIMPORTANT: Generate diverse questions across different themes. Vary your question type:\n- If recent questions were about emotions, ask about SPECIFIC PLACES or PEOPLE mentioned\n- If recent questions were about places, ask about the CONTEXT or BACKGROUND\n- If recent questions were about people, ask about SENSORY details or specific EVENTS\n- Ask about details that would reveal new information, not just feelings\n\nThe question should be in Polish and conversational in tone.\n\nReturn a structured question with:\n1. question_text: The actual question to ask\n2. question_type: One of: sensory, emotional, people, places, context, detail\n3. context: Why this question is relevant\n4. target_area: What aspect it explores: place, time, person, emotion, detail, background\n\nAvoid questions that have already been asked (see existing questions below).\n\nExisting questions already generated (avoid duplication):\n- Jakie konkretne wspomnienie z czasów, gdy bawiłeś się z dziećmi sąsiadów w ogrodzie, najbardziej utkwiło Ci w pamięci i jakie emocje temu towarzyszyły?\n- Jakie szczegółowe wspomnienia z zabawy w chowanego na podwórku i w lesie z dzieciństwa najbardziej zapadły Ci w pamięć, a może pamiętasz jakieś konkretne sytuacje, które wówczas miały miejsce?"
+      },
+      {
+        "role": "user",
+        "content": "Transcript:\nUrodziłem się w małym miasteczku na południu Polski, niedaleko gór. Mój ojciec pracował w fabryce papieru, a mama zajmowała się domem i ogrodem. Mieliśmy niewielki drewniany dom z dużym podwórkiem, gdzie bawiłem się latem z dziećmi sąsiadów. Pamiętam zapach chleba, który mama piekła w sobotę i dźwięk dzwonów z kościoła w niedzielny poranek. Do szkoły chodziłem pieszo kilka kilometrów, a zimą przez zaśnieżone pola. Nauczycielka była surowa, ale sprawiedliwa i to ona pierwsza zachęciła mnie do czytania książek. Te wczesne lata nauczyły mnie pracowitości i szacunku dla ludzi.\n\n\nNajczęściej bawiliśmy się w chowanego na podwórku oraz w lesie.\n\n\nUwielbialiśmy bawić się w chowanego w okolicach budy naszego psa Franka.\n"
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "schema": {
+          "description": "Structured output for follow-up question generation.",
+          "properties": {
+            "question_text": {
+              "title": "Question Text",
+              "type": "string"
+            },
+            "question_type": {
+              "title": "Question Type",
+              "type": "string"
+            },
+            "context": {
+              "title": "Context",
+              "type": "string"
+            },
+            "target_area": {
+              "title": "Target Area",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question_text",
+            "question_type",
+            "context",
+            "target_area"
+          ],
+          "title": "FollowUpQuestion",
+          "type": "object",
+          "additionalProperties": false
+        },
+        "name": "FollowUpQuestion",
+        "strict": true
+      }
+    },
+    "stream": false
+  }
+}

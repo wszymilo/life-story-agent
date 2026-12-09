@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esn6oHOrMjUqfBvDDw4Jn7l7ZjIJU",
+  "object": "chat.completion",
+  "created": 1796727194,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Urodziłem się 12 kwietnia 1958 roku w Krakowie, w rodzinie, która kształtowała moje spojrzenie na świat. Mama była nauczycielką, tatusiek pracował w drukarni. Nasze życie toczyło się w kamienicy przy ulicy Karmelickiej, gdzie zimą graliśmy w karty przy piecu, a latem biegaliśmy po podwórku aż do zmroku. Wspominam, jak mama uczyła mnie czytać jeszcze zanim poszedłem do szkoły. Jej głos był jak melodia, która wprowadzała mnie w świat liter i historii.\n\nDo szkoły podstawowej chodziłem przy ulicy Karmelickiej. Historia była moim ulubionym przedmiotem, ponieważ nauczyciel potrafił opowiadać o Wawelu tak, jakby sam tam mieszkał. Pamiętam wiosenne spacery do Plant, gdzie z klasą zbieraliśmy się, by cieszyć się świeżym powietrzem. Niedziele spędzaliśmy z rodzicami na mszy w kościele Mariackim, a smak obwarzanka kupowanego przy Kleparzu na zawsze pozostanie w mojej pamięci. Dźwięk hejnału z wieży Mariackiej wyznaczał rytm naszych poranków, a ja czułem się częścią czegoś większego.\n\nLata mijały, a w 1979 roku moje życie przybrało nowy kierunek, gdy przeniosłem się do Gdańska. Zaczynałem pracę w stoczni jako mechanik, co było dla mnie dużym wyzwaniem. Pracowałem przy remontach statków, a po zmianie wracałem do domu we Wrzeszczu, gdzie czekała na mnie żona i dwoje dzieci. Weekendy spędzaliśmy na plaży w Brzeźnie lub spacerując po Starym Mieście, podziwiając piękno tego miasta.\n\nNajtrudniejsze były zimowe zmiany, kiedy w hali stoczniowej panował chłód i ciemność. Jednak koledzy z brygady, w szczególności pan Zbigniew, stawali się moimi mentorami. Uczyli mnie zawodu i wspierali, kiedy pierwszy raz samodzielnie prowadziłem naprawę silnika. W 1980 roku na świat przyszła nasza córka, a w 1983 roku syn, co dało mi jeszcze większą motywację do pracy. Gdańsk nauczył mnie wytrwałości i pokazał, że ciężka praca ma sens, gdy ma się dla kogo wracać do domu.\n\nPatrząc wstecz, widzę, jak każda z tych chwil, zarówno w Krakowie, jak i w Gdańsku, ukształtowała mnie jako człowieka. Od wspólnych gier przy piecu po zimne noce w stoczni – to wszystko stworzyło moją historię, pełną emocji, wyzwań i radości, które są ze mną do dziś.",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 941,
+    "completion_tokens": 685,
+    "total_tokens": 1626,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_eaae210c79"
+}

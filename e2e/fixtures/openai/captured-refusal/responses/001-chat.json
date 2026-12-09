@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esm1wD3YIUPlHioI7v479mNNVeNRD",
+  "object": "chat.completion",
+  "created": 1796723048,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"extracted_time\":\"null\",\"extracted_place\":\"małe miasteczko na południu Polski\",\"people\":[\"ojciec\",\"mama\",\"nauczycielka\"],\"key_events\":[\"urodzenie w małym miasteczku\",\"praca ojca w fabryce papieru\",\"zajmowanie się domem i ogrodem przez mamę\",\"zabawy z dziećmi sąsiadów latem\",\"piekarnie chleba przez mamę w sobotę\",\"dzwony kościoła w niedzielny poranek\",\"chodzenie pieszo do szkoły\",\"zachęta nauczycielki do czytania książek\"],\"themes\":[\"dzieciństwo\",\"rodzina\",\"praca\",\"nauka\",\"szacunek dla ludzi\"],\"summary\":\"Transcript describes the speaker's childhood in a small town in southern Poland, including family life, education, and lessons learned during those early years.\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 507,
+    "completion_tokens": 202,
+    "total_tokens": 709,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_413e0ba54d"
+}

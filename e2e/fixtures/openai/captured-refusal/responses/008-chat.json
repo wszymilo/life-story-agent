@@ -1,0 +1,36 @@
+{
+  "id": "chatcmpl-Esm3DXhenI4bLX3rH5JTSfCq1BqyH",
+  "object": "chat.completion",
+  "created": 1796723127,
+  "model": "gpt-4o-mini-2024-07-18",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"question_text\":\"Jak wyglądały te chwile spędzone z dziećmi sąsiadów w okolicach budy Franka? Czy pamiętasz jakieś konkretne zdarzenie, które szczególnie zapadło Ci w pamięć, a może związane z tym miejscem ukrycie miało dla Ciebie jakieś szczególne znaczenie?\",\"question_type\":\"detail\",\"context\":\"To pytanie pomoże zgłębić konkretne wspomnienia związane z zabawą w chowanego oraz zwrócić uwagę na emocje i szczegóły związane z relacjami między dziećmi, a także na atmosferę tamtych chwil.\",\"target_area\":\"detail\"}",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 707,
+    "completion_tokens": 147,
+    "total_tokens": 854,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "service_tier": "default",
+  "system_fingerprint": "fp_caa65510a9"
+}

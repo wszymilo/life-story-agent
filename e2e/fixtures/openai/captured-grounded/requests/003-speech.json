@@ -1,0 +1,10 @@
+{
+  "endpoint": "/v1/audio/speech",
+  "content_type": "application/json",
+  "body": {
+    "input": "Jak wyglądały twoje zabawy z dziećmi sąsiadów? Pamiętasz jakieś szczególne miejsca, w których się spotykaliście lub konkretne gry, które lubiliście?",
+    "model": "gpt-4o-mini-tts",
+    "voice": "nova",
+    "response_format": "mp3"
+  }
+}
