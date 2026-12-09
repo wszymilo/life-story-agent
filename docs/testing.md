@@ -460,20 +460,29 @@ The stabilisation baseline is twenty consecutive green local runs, each under
 eight minutes, recorded before the suite is called stable. Record each run in a
 table like the one below; a red run resets the streak.
 
-This ticket validated five consecutive green runs on the stabilisation commit
-(`9dda1b6`). Every run was 17 passed with the offline guard active:
+The suite is stable. Twenty consecutive green local runs were recorded on the
+post-review commit (`6728b01`). Every run was 17 passed with the offline guard
+active, ranging from 2m54s to 2m57s, well under the eight-minute limit:
 
 | Run | Date | Commit | Duration | Result |
 | --- | --- | --- | --- | --- |
-| 1 | 2026-12-09 | 9dda1b6 | 2m56s | green |
-| 2 | 2026-12-09 | 9dda1b6 | 2m56s | green |
-| 3 | 2026-12-09 | 9dda1b6 | 2m55s | green |
-| 4 | 2026-12-09 | 9dda1b6 | 2m57s | green |
-| 5 | 2026-12-09 | 9dda1b6 | 2m56s | green |
-
-A later review-remediation commit was validated with one more green run, also
-17 passed with the guard active.
-
-The final **twenty-run** baseline is a separate follow-up step and is still
-pending. The five-run validation above is evidence that the suite is ready for
-that baseline; it is not the baseline itself.
+| 1 | 2026-12-09 | 6728b01 | 2m55s | green |
+| 2 | 2026-12-09 | 6728b01 | 2m57s | green |
+| 3 | 2026-12-09 | 6728b01 | 2m54s | green |
+| 4 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 5 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 6 | 2026-12-09 | 6728b01 | 2m55s | green |
+| 7 | 2026-12-09 | 6728b01 | 2m55s | green |
+| 8 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 9 | 2026-12-09 | 6728b01 | 2m55s | green |
+| 10 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 11 | 2026-12-09 | 6728b01 | 2m54s | green |
+| 12 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 13 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 14 | 2026-12-09 | 6728b01 | 2m55s | green |
+| 15 | 2026-12-09 | 6728b01 | 2m55s | green |
+| 16 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 17 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 18 | 2026-12-09 | 6728b01 | 2m56s | green |
+| 19 | 2026-12-09 | 6728b01 | 2m57s | green |
+| 20 | 2026-12-09 | 6728b01 | 2m56s | green |
