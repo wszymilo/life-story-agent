@@ -771,7 +771,7 @@ Playwright owns Vite. The suite is serial (`workers: 1`, `retries: 0`) with
 `chromium`, `mobile-chrome` (Pixel 7), operator-only `capture`, and non-gating
 `popup` projects. The gating setup signs in with a synthetic Google credential
 through the real Firebase SDK, so it needs no `apis.google.com`; `E2E_OFFLINE=1`
-makes the request guard abort any non-local request. `npm run e2e` never runs the
+makes the request guard abort any non-local browser request. `npm run e2e` never runs the
 popup project. Full operating details, including the capture workflow, live in
 `docs/testing.md`.
 

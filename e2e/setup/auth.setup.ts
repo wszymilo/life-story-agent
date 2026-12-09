@@ -6,11 +6,12 @@ import {
   STORYTELLER_STATE,
 } from '../support/paths'
 import { signInWithGoogleCredential } from './credential-sign-in'
+import { syntheticGoogleIdentity } from '../support/synthetic-account'
 
 setup('sign in with Google credential and complete onboarding', async ({ page }, testInfo) => {
   const worker = testInfo.workerIndex
-  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
-  const email = `e2e-storyteller-${worker}-${suffix}@example.com`
+  const identity = syntheticGoogleIdentity('storyteller', worker)
+  const { email } = identity
   const displayName = 'E2E Storyteller'
   const birthDate = '1945-05-08'
   const country = 'Poland'
@@ -22,11 +23,7 @@ setup('sign in with Google credential and complete onboarding', async ({ page },
   })
 
   await page.goto('/login')
-  await signInWithGoogleCredential(page, {
-    sub: `google-${worker}-${suffix}`,
-    email,
-    name: displayName,
-  })
+  await signInWithGoogleCredential(page, { ...identity, name: displayName })
 
   // Sign-in resolves, the helper enters at "/", and the missing profile
   // redirects to onboarding.

@@ -43,9 +43,10 @@ tests never assert global counts and do not truncate between specs.
 
 The gating suite does not drive the Google popup. The `setup` project signs in
 offline with a synthetic Google credential (see "Offline sign-in" below), so the
-gate has no live CDN boundary and no auth retry. The non-gating popup project
-keeps one retry because its helper iframe loads `gapi` from `apis.google.com`;
-see "Non-gating popup test". There is no retry in the gating suite.
+gate has no live CDN boundary and no auth retry. Playwright retries stay at
+`retries: 0` for every project, including the non-gating popup project, whose
+helper iframe loads `gapi` from `apis.google.com`; see "Non-gating popup test".
+Never add a retry to mask a flaky journey.
 
 Run a subset by passing a path or Playwright flags after the script:
 
@@ -86,8 +87,10 @@ real OAuth path, not as a gate failure.
 `scripts/e2e.sh` exports `E2E_OFFLINE=1` for replay runs only (never for capture
 or the popup test). Specs and setup files import `test` and `expect` from
 `e2e/support/test.ts`, whose auto fixture installs a context route that aborts
-any request to a non-local host. If the gate starts depending on an external
-service, the run fails instead of silently degrading.
+any browser request to a non-local host. This blocks the traffic: a blocked
+request that a journey actually needs makes that journey fail, while one the SDK
+tolerates is aborted and logged. The guard does not cover Node-side helper
+`fetch` calls, which target local hosts only.
 
 The guard logs each block, for example:
 
@@ -127,6 +130,34 @@ routes.
 | Frontend Firebase | `VITE_AUTH_EMULATOR_HOST` | Connect the Firebase JS SDK to the Auth emulator before auth |
 | Backend OpenAI | `OPENAI_BASE_URL` | Point every `AsyncOpenAI` client at the fake proxy |
 | Backend Firebase Admin | `FIREBASE_AUTH_EMULATOR_HOST` | Verify tokens against the emulator; fail closed when `ENVIRONMENT=production` |
+
+## Accessibility checks
+
+`e2e/specs/accessibility.spec.ts` scans login, onboarding, Timeline, recording,
+and summary. Each screen runs `scanScreen` from `e2e/support/a11y.ts`, which:
+
+- runs `@axe-core/playwright` with the WCAG 2.0/2.1 A and AA tags and fails on
+  serious or critical violations;
+- walks visible text nodes in the app root (`#root`) and requires at least 18px,
+  skipping `<option>`, `aria-hidden`, and hidden content;
+- requires visible buttons, links, form controls, and `[role=button]` targets to
+  be at least 48x48px, with 1px of rounding tolerance.
+
+Failures name the screen, the element (selector and accessible name), the actual
+size, and the minimum expected. Add accessible names or bump Tailwind text and
+touch-target classes rather than weakening the checks.
+
+## Security checks
+
+`e2e/specs/security.spec.ts` proves the privacy guarantees with synthetic data.
+It completes a Story through the Summary screen using the stubbed completion
+helper, so the real client-side encryption and `POST /api/events/{id}/narrative`
+path still runs. The stored Title and Narrative are read directly from Postgres
+(`e2e/support/db.ts`) and must be ciphertext: the plaintext is absent and the
+known test key decrypts both columns back to the seeded text. The same spec
+mints a second Storyteller through the Auth emulator and asserts that reading
+or listing the first Storyteller's Story returns 404. No test-only backend
+routes, auth bypasses, or live OpenAI calls are involved.
 
 ## Extending the suite
 
@@ -413,12 +444,12 @@ marking the test skipped with a comment linking the tracking issue, not leaving
 it red or adding silent retries. Quarantined tests do not count toward the green
 baseline. Fix or remove the test, then remove the quarantine marker.
 
-Playwright-level retries stay at `retries: 0`. The gating suite has no auth
-retry: the offline credential sign-in never crosses a live CDN. The non-gating
-popup test keeps its single retry because it crosses the `apis.google.com`
-boundary, but it is never part of the gate. Any gating test that flakes twice in
-a week is quarantined and fixed rather than given a retry. Never use retries to
-mask a nondeterministic journey.
+Playwright-level retries stay at `retries: 0` for every project. The gating suite
+has no auth retry: the offline credential sign-in never crosses a live CDN. The
+non-gating popup test crosses the `apis.google.com` boundary, so it can be flaky,
+but it is never part of the gate and gets no retry either. Any gating test that
+flakes twice in a week is quarantined and fixed rather than given a retry. Never
+use retries to mask a nondeterministic journey.
 
 ## Stability baseline
 
@@ -429,8 +460,8 @@ The stabilisation baseline is twenty consecutive green local runs, each under
 eight minutes, recorded before the suite is called stable. Record each run in a
 table like the one below; a red run resets the streak.
 
-This ticket validated five consecutive green runs on the final reviewed commit.
-Every run was 17 passed with the offline guard active:
+This ticket validated five consecutive green runs on the stabilisation commit
+(`9dda1b6`). Every run was 17 passed with the offline guard active:
 
 | Run | Date | Commit | Duration | Result |
 | --- | --- | --- | --- | --- |
@@ -439,6 +470,9 @@ Every run was 17 passed with the offline guard active:
 | 3 | 2026-12-09 | 9dda1b6 | 2m55s | green |
 | 4 | 2026-12-09 | 9dda1b6 | 2m57s | green |
 | 5 | 2026-12-09 | 9dda1b6 | 2m56s | green |
+
+A later review-remediation commit was validated with one more green run, also
+17 passed with the guard active.
 
 The final **twenty-run** baseline is a separate follow-up step and is still
 pending. The five-run validation above is evidence that the suite is ready for

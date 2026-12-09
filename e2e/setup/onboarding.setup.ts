@@ -2,6 +2,7 @@ import { expect, test as setup } from '../support/test'
 import fs from 'node:fs'
 import { AUTH_DIR, ONBOARDING_STATE } from '../support/paths'
 import { signInWithGoogleCredential } from './credential-sign-in'
+import { syntheticGoogleIdentity } from '../support/synthetic-account'
 
 /**
  * Sign in a Storyteller with the offline Google credential and stop at
@@ -10,8 +11,7 @@ import { signInWithGoogleCredential } from './credential-sign-in'
  */
 setup('sign in with Google credential and stay on onboarding', async ({ page }, testInfo) => {
   const worker = testInfo.workerIndex
-  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
-  const email = `e2e-onboarding-${worker}-${suffix}@example.com`
+  const identity = syntheticGoogleIdentity('onboarding', worker)
   const displayName = 'E2E Onboarding'
 
   await page.addInitScript(() => {
@@ -19,22 +19,13 @@ setup('sign in with Google credential and stay on onboarding', async ({ page }, 
   })
 
   await page.goto('/login')
-  await signInWithGoogleCredential(page, {
-    sub: `google-${worker}-${suffix}`,
-    email,
-    name: displayName,
-  })
+  await signInWithGoogleCredential(page, { ...identity, name: displayName })
 
   // The helper enters at "/", then the missing profile redirects here.
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 60_000 })
   await expect(
     page.getByLabel('Jak się nazywasz?', { exact: true }),
   ).toBeVisible({ timeout: 30_000 })
-  await page.waitForFunction(
-    () => Boolean(window.localStorage.getItem('firebase_token')),
-    undefined,
-    { timeout: 15_000 },
-  )
 
   fs.mkdirSync(AUTH_DIR, { recursive: true })
   await page.context().storageState({ path: ONBOARDING_STATE, indexedDB: true })

@@ -73,7 +73,7 @@ npm run e2e:capture -- --scenario <id> [--chat-model <id>] [--tts-model <id>] [-
 
 The E2E suite is offline in replay mode. The gating setup signs in with a
 synthetic Google credential through the real Firebase SDK, and `E2E_OFFLINE=1`
-makes the request guard abort any non-local request; the real popup runs only
+makes the request guard abort any non-local browser request; the real popup runs only
 under `npm run e2e:popup`. Test-only seams are inert unless set:
 `VITE_AUTH_EMULATOR_HOST`, `OPENAI_BASE_URL`, and `FIREBASE_AUTH_EMULATOR_HOST`
 (fails closed under `ENVIRONMENT=production`). See `docs/testing.md`.
