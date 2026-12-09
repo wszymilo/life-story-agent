@@ -11,14 +11,9 @@
  * `e2e/popup/`.
  */
 import type { Page } from '@playwright/test'
+import type { FakeGoogleAccount } from '../support/fake-google-credential'
 
 const APIS_GOOGLE = 'https://apis.google.com/**'
-
-export interface FakeGoogleAccount {
-  sub: string
-  email: string
-  name: string
-}
 
 /**
  * Sign in, wait for AuthContext to persist `firebase_token`, then enter the app.

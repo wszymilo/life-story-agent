@@ -24,12 +24,7 @@ export const test = base.extend<{ offlineGuard: void }>({
     async ({ context }, use) => {
       if (process.env.E2E_OFFLINE === '1') {
         await context.route('**/*', (route) => {
-          let hostname: string
-          try {
-            hostname = new URL(route.request().url()).hostname
-          } catch {
-            return route.continue()
-          }
+          const hostname = new URL(route.request().url()).hostname
           if (isLocalHost(hostname)) return route.continue()
           console.warn(
             `[offline guard] blocked external request: ${route.request().url()}`,
