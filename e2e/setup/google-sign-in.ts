@@ -1,9 +1,9 @@
 /**
- * Shared Google sign-in flow for the Firebase Auth emulator.
+ * Real Google sign-in flow for the Firebase Auth emulator popup.
  *
- * Both setup projects open the same emulator popup and wait for the gapi relay
- * iframe on the opener. Keeping the popup quirks here means a failure reports
- * one clear message instead of two copies drifting apart.
+ * Used only by the non-gating `popup` project (`e2e/popup/`). The gating
+ * `setup` project signs in offline with a synthetic Google credential instead;
+ * the popup relay needs gapi from `https://apis.google.com` and is flaky.
  */
 import { errors, type Page } from '@playwright/test'
 

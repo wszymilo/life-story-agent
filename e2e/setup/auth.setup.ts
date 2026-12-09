@@ -1,13 +1,13 @@
-import { expect, test as setup } from '@playwright/test'
+import { expect, test as setup } from '../support/test'
 import fs from 'node:fs'
 import {
   AUTH_DIR,
   STORYTELLER_META,
   STORYTELLER_STATE,
 } from '../support/paths'
-import { signInWithGoogle } from './google-sign-in'
+import { signInWithGoogleCredential } from './credential-sign-in'
 
-setup('sign in with Google and complete onboarding', async ({ page }, testInfo) => {
+setup('sign in with Google credential and complete onboarding', async ({ page }, testInfo) => {
   const worker = testInfo.workerIndex
   const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
   const email = `e2e-storyteller-${worker}-${suffix}@example.com`
@@ -22,9 +22,13 @@ setup('sign in with Google and complete onboarding', async ({ page }, testInfo) 
   })
 
   await page.goto('/login')
-  await signInWithGoogle(page, { email, displayName })
+  await signInWithGoogleCredential(page, {
+    sub: `google-${worker}-${suffix}`,
+    email,
+    name: displayName,
+  })
 
-  // Sign-in resolves, LoginScreen navigates to "/", and the missing profile
+  // Sign-in resolves, the helper enters at "/", and the missing profile
   // redirects to onboarding.
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 60_000 })
 

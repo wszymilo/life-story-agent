@@ -3,6 +3,8 @@ import { ARTIFACTS_DIR, STORYTELLER_STATE } from './support/paths'
 
 // The capture project is operator-only. Keep it out of the normal replay run.
 const captureMode = process.env.E2E_CAPTURE === '1'
+// The popup project needs network (gapi CDN) and is non-gating. Opt in only.
+const popupMode = process.env.E2E_POPUP === '1'
 
 export default defineConfig({
   testDir: './specs',
@@ -11,6 +13,10 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 90_000,
+  // Auth state restore and client-side key loading occasionally exceed the 5s
+  // Playwright default. Assertions are about eventual readiness, so give them
+  // room; explicit AI-bound waits still set their own longer timeouts.
+  expect: { timeout: 15_000 },
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: {
@@ -60,6 +66,15 @@ export default defineConfig({
               locale: 'pl-PL',
               headless: false,
             },
+          },
+        ]
+      : []),
+    ...(popupMode
+      ? [
+          {
+            name: 'popup',
+            testDir: './popup',
+            use: { ...devices['Desktop Chrome'], locale: 'pl-PL' },
           },
         ]
       : []),

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 
 test('authenticated Storyteller reaches the Timeline', async ({ page }) => {
   await page.goto('/')

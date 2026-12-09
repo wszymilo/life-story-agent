@@ -24,6 +24,7 @@ phone. The product is a PWA with a FastAPI backend.
 - `docs/adr/`: settled architectural decisions.
 - `docs/system-design.md`: architecture, data flow, and API contracts.
 - `docs/CODING_STANDARDS.md`: standards enforced by `/code-review`.
+- `docs/testing.md`: how to run, extend, capture, and debug the E2E suite.
 - `docs/agents/workflow.md`: `/implement-spec` overlay and review gate.
 - `app/AGENTS.md`: backend layout and conventions.
 - `src/AGENTS.md`: frontend layout and conventions.
@@ -59,6 +60,23 @@ npm run typecheck
 npm run test:run
 npm run build
 ```
+
+End-to-end, from the repo root (needs Docker and Chromium):
+
+```bash
+npm run e2e                    # boot the stack, reset the E2E DB, run the gating suite
+npm run e2e:ui                 # Playwright UI mode
+npm run e2e:popup              # non-gating real Google popup test (needs network)
+./scripts/e2e.sh --stack-only  # boot the stack without running Playwright
+npm run e2e:capture -- --scenario <id> [--chat-model <id>] [--tts-model <id>] [--transcription-model <id>]
+```
+
+The E2E suite is offline in replay mode. The gating setup signs in with a
+synthetic Google credential through the real Firebase SDK, and `E2E_OFFLINE=1`
+makes the request guard abort any non-local request; the real popup runs only
+under `npm run e2e:popup`. Test-only seams are inert unless set:
+`VITE_AUTH_EMULATOR_HOST`, `OPENAI_BASE_URL`, and `FIREBASE_AUTH_EMULATOR_HOST`
+(fails closed under `ENVIRONMENT=production`). See `docs/testing.md`.
 
 Full local CI:
 

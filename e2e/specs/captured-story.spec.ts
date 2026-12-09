@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import { getCurrentIdToken, getStorytellerUid } from '../support/auth'
 import { deleteStory, E2ESeedError } from '../support/api'
 import { generateKnownKey, seedKeyInIndexedDB } from '../support/crypto'

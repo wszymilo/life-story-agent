@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from '../support/test'
 import JSZip from 'jszip'
 import { readFile } from 'node:fs/promises'
 import { getCurrentIdToken, getStorytellerUid } from '../support/auth'

@@ -33,6 +33,13 @@ export const ENGLISH_RECORDING: RecordingCopy = {
   playing: 'Playing...',
 }
 
+/**
+ * The app's own loading gate can briefly precede the record controls on slow
+ * mobile runs. Give the start/stop buttons this budget instead of the global
+ * expect timeout so a genuine regression still fails fast elsewhere.
+ */
+export const RECORD_CONTROLS_TIMEOUT_MS = 30_000
+
 export interface RecordInitialStoryOptions {
   copy: RecordingCopy
   /** Fill the optional Title before recording; omitted leaves it empty. */
@@ -55,11 +62,11 @@ export async function recordInitialStory(
   }
 
   const startButton = page.getByRole('button', { name: copy.start })
-  await expect(startButton).toBeVisible()
+  await expect(startButton).toBeVisible({ timeout: RECORD_CONTROLS_TIMEOUT_MS })
   await startButton.click()
 
   const stopButton = page.getByRole('button', { name: copy.stop })
-  await expect(stopButton).toBeVisible()
+  await expect(stopButton).toBeVisible({ timeout: RECORD_CONTROLS_TIMEOUT_MS })
 
   const createStoryResponse = page.waitForResponse(
     (response) =>
@@ -94,11 +101,11 @@ export async function recordAnswer(
   copy: RecordingCopy,
 ): Promise<void> {
   const startButton = page.getByRole('button', { name: copy.start })
-  await expect(startButton).toBeVisible()
+  await expect(startButton).toBeVisible({ timeout: RECORD_CONTROLS_TIMEOUT_MS })
   await startButton.click()
 
   const stopButton = page.getByRole('button', { name: copy.stop })
-  await expect(stopButton).toBeVisible()
+  await expect(stopButton).toBeVisible({ timeout: RECORD_CONTROLS_TIMEOUT_MS })
   await stopButton.click()
 }
 

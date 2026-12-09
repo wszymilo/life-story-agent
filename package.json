@@ -13,7 +13,8 @@
     "test:run": "vitest --run",
     "e2e": "./scripts/e2e.sh",
     "e2e:ui": "./scripts/e2e.sh --ui",
-    "e2e:capture": "./scripts/e2e.sh --capture"
+    "e2e:capture": "./scripts/e2e.sh --capture",
+    "e2e:popup": "./scripts/e2e.sh --popup"
   },
   "dependencies": {
     "firebase": "^12.12.1",

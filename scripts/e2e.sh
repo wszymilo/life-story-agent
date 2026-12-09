@@ -27,6 +27,7 @@ CAPTURE=0
 DRY_RUN=0
 STACK_ONLY=0
 FORCE_REFUSAL=0
+POPUP=0
 SCENARIO=""
 CHAT_MODEL=""
 TTS_MODEL=""
@@ -54,6 +55,8 @@ Options:
                                 (operator/debug only; no stack, no network)
   --stack-only                  Boot the stack and wait until Ctrl+C; do not run Playwright
   --ui                          Run Playwright in UI mode
+  --popup                       Run only the non-gating Google popup smoke test
+                                (needs network; never part of `npm run e2e`)
   -h, --help                    Show this help
   --                            Everything after this is passed to `playwright test`
 
@@ -63,6 +66,7 @@ committed file and never written to fixtures or logs.
 Examples:
   npm run e2e                       # run the whole E2E suite in replay mode
   npm run e2e:ui                    # open Playwright UI mode
+  npm run e2e:popup                 # non-gating real Google popup smoke test
   ./scripts/e2e.sh specs/smoke.spec.ts
   ./scripts/e2e.sh --stack-only     # keep the stack up for manual poking
   npm run e2e:capture -- --scenario captured-grounded
@@ -127,6 +131,10 @@ while [ "$#" -gt 0 ]; do
       PLAYWRIGHT_ARGS+=("--ui")
       shift
       ;;
+    --popup)
+      POPUP=1
+      shift
+      ;;
     --scenario)
       require_value "$1" "${2:-}"
       SCENARIO="$2"
@@ -168,6 +176,11 @@ EFFECTIVE_CHAT_MODEL="${CHAT_MODEL:-$DEFAULT_CHAT_MODEL}"
 EFFECTIVE_TTS_MODEL="${TTS_MODEL:-$DEFAULT_TTS_MODEL}"
 EFFECTIVE_TRANSCRIPTION_MODEL="${TRANSCRIPTION_MODEL:-$DEFAULT_TRANSCRIPTION_MODEL}"
 UPSTREAM_BASE_URL="${OPENAI_UPSTREAM_BASE_URL:-$DEFAULT_UPSTREAM_BASE_URL}"
+
+if [ "$CAPTURE" -eq 1 ] && [ "$POPUP" -eq 1 ]; then
+  echo "--capture and --popup cannot be combined." >&2
+  exit 2
+fi
 
 if [ "$CAPTURE" -eq 1 ]; then
   if [ -z "$SCENARIO" ]; then
@@ -382,6 +395,17 @@ export VITE_FIREBASE_PROJECT_ID=demo-life-story
 export VITE_FIREBASE_APP_ID=demo
 export VITE_AUTH_EMULATOR_HOST=127.0.0.1:9099
 
+if [ "$POPUP" -eq 1 ]; then
+  export E2E_POPUP=1
+fi
+
+# The replay gate proves it only touches local hosts: the Playwright offline
+# guard (E2E_OFFLINE=1) aborts any request to a non-local host. Capture and the
+# popup test need real network, so they leave the guard off.
+if [ "$CAPTURE" -eq 0 ] && [ "$POPUP" -eq 0 ]; then
+  export E2E_OFFLINE=1
+fi
+
 if [ "$STACK_ONLY" -eq 1 ]; then
   echo "Stack is up. Backend: http://localhost:8000  Auth: http://127.0.0.1:9099"
   echo "Proxy: http://localhost:4010  Logs: $STACK_LOG_DIR"
@@ -393,6 +417,10 @@ if [ "$CAPTURE" -eq 1 ]; then
   echo "Opening the headed capture browser for the operator..."
   E2E_CAPTURE=1 E2E_CAPTURE_SCENARIO="$SCENARIO" \
     npx playwright test --config e2e/playwright.config.ts --project capture \
+    ${PLAYWRIGHT_ARGS[@]+"${PLAYWRIGHT_ARGS[@]}"}
+elif [ "$POPUP" -eq 1 ]; then
+  echo "Running the non-gating Google popup test (needs network)..."
+  npx playwright test --config e2e/playwright.config.ts --project popup \
     ${PLAYWRIGHT_ARGS[@]+"${PLAYWRIGHT_ARGS[@]}"}
 else
   echo "Running Playwright..."
