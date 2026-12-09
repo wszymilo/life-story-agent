@@ -1,9 +1,9 @@
 /**
  * Run-unique synthetic Google identities for the Auth emulator.
  *
- * Both the offline `setup` sign-in and the non-gating popup test need a fresh
+ * The offline `setup` sign-in and the non-gating popup test each need a fresh
  * Storyteller per run, so they share this generator instead of repeating the
- * timestamp-plus-random suffix at each call site.
+ * timestamp-plus-random suffix in each of their specs.
  */
 
 export interface SyntheticGoogleIdentity {
@@ -15,7 +15,7 @@ export interface SyntheticGoogleIdentity {
 /**
  * Build a run-unique synthetic Google identity for the Auth emulator.
  *
- * @param prefix Distinguishes onboarding, popup, and completed-story accounts.
+ * @param prefix Distinguishes the storyteller, onboarding, and popup accounts.
  * @param workerIndex Keeps parallel workers from colliding.
  */
 export function syntheticGoogleIdentity(
